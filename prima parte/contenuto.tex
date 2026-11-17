@@ -1,0 +1,2246 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{textcomp}
+\usepackage[italian]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[hidelinks]{hyperref}
+\usepackage{newunicodechar}
+
+\DeclareUnicodeCharacter{00AD}{\-}
+\newunicodechar{²}{\textsuperscript{2}}
+\newunicodechar{³}{\textsuperscript{3}}
+\newunicodechar{¹}{\textsuperscript{1}}
+\newunicodechar{⁰}{\textsuperscript{0}}
+\newunicodechar{⁴}{\textsuperscript{4}}
+\newunicodechar{⁶}{\textsuperscript{6}}
+\newunicodechar{⁷}{\textsuperscript{7}}
+\newunicodechar{⁹}{\textsuperscript{9}}
+\newunicodechar{₀}{\textsubscript{0}}
+\newunicodechar{½}{\ensuremath{\frac{1}{2}}}
+\newunicodechar{±}{\ensuremath{\pm}}
+\newunicodechar{×}{\ensuremath{\times}}
+\newunicodechar{Σ}{\ensuremath{\sum}}
+\newunicodechar{ε}{\ensuremath{\epsilon}}
+\newunicodechar{…}{\textellipsis}
+\newunicodechar{←}{\ensuremath{\leftarrow}}
+\newunicodechar{→}{\ensuremath{\rightarrow}}
+\newunicodechar{−}{\ensuremath{-}}
+\newunicodechar{≈}{\ensuremath{\approx}}
+
+\providecommand{\tightlist}{}
+\setcounter{tocdepth}{2}
+
+\title{Architettura dei Sistemi di Elaborazione\\-Architetture moderne-}
+\author{Martina Paola Calvi}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\tableofcontents
+\clearpage
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\section{DISPENSA 1: Introduzione alla progettazione dei calcolatori}\label{dispensa-1-introduzione-alla-progettazione-dei-calcolatori}
+
+\subsection{Evoluzione dei calcolatori}\label{evoluzione-dei-calcolatori}
+Il primo calcolatore general-purpose risale alla fine degli anni '40. Un PC da circa 500 \$ oggi ha prestazioni e memoria equivalenti a una macchina da circa 1 M\$ nel 1985.\\
+Questa evoluzione dipende da tre fattori:
+\begin{itemize}
+\tightlist
+\item
+  progressi della tecnologia dei semiconduttori;
+\item
+  innovazioni nell'architettura dei calcolatori;
+\item
+  progressi del software.
+\end{itemize}
+\textbf{Complessità dei chip:} si passa da 2.000 transistor (1970) a oltre 10 miliardi (2015). Cambia di conseguenza il modo di progettare: design entry, poi design rule checking, place \& route, timing closure, sintesi logica, design IP-based e infine design basato su AI.\\
+\textbf{Crescita dei dati:} il volume annuo dei dati nel mondo si misura in zettabyte (1 ZB = 10²¹ byte ≈ 2⁷⁰ byte).
+
+\subsection{Crescita delle prestazioni dei microprocessori}\label{crescita-delle-prestazioni-dei-microprocessori}
+\begin{tabular}{p{0.52\linewidth}p{0.38\linewidth}}
+\hline
+Periodo & Crescita annua delle prestazioni \\
+\hline
+Anni '70 (mainframe e minicomputer) & circa 25-30\% \\
+Anni '80 (architetture RISC) & oltre 50\% \\
+Dal 2002 & circa 20\% \\
+Fase successiva & circa 12\% (raddoppio ogni 8 anni) \\
+Fase più recente & circa 3,5\% (raddoppio ogni 20 anni) \\
+\hline
+\end{tabular}
+\\
+\textbf{Cause del rallentamento dopo il 2002:}
+\begin{itemize}
+\tightlist
+\item
+  problemi di potenza;
+\item
+  ILP (parallelismo a livello di istruzione) sempre più limitato;
+\item
+  latenza della memoria invariata.
+\end{itemize}
+Dal 2004 i grandi produttori hanno abbandonato i progetti di processori singoli a frequenze sempre maggiori e puntano sui \textbf{multicore}. Intel, AMD, IBM e ARM non investono più in processori singoli più veloci, ma in sistemi multiprocessore su singolo chip. Il testo si chiede se questa sia la fine della legge di Moore.\\
+\textbf{Origine della crescita complessiva:} tecnologia, architettura dei microprocessori, sviluppo software.
+
+\subsection{Il mercato dei calcolatori}\label{il-mercato-dei-calcolatori}
+Cinque aree:
+
+{\footnotesize
+\begin{tabular}{p{0.17\linewidth}p{0.30\linewidth}p{0.20\linewidth}p{0.20\linewidth}}
+\hline
+Area & Enfasi & Prezzo sistema & Prezzo microprocessore \\
+\hline
+\textbf{PMD} (smartphone, tablet) & efficienza energetica, applicazioni real-time & 100-1.000 \$ & 10-100 \$ \\
+\textbf{Desktop} (PC, workstation) & rapporto prezzo/prestazioni & 300-2.500 \$ & 50-500 \$ \\
+\textbf{Server} & disponibilità, scalabilità, throughput & 5.000-10.000.000 \$ & 200-2.000 \$ \\
+\textbf{Cluster / WSC} & disponibilità, prezzo/prestazioni, consumo & 100.000-200.000.000 \$ & 50-250 \$ \\
+\textbf{Embedded} & vincoli real-time, memoria, consumo, affidabilità & 10-100.000 \$ & 0,01-100 \$ \\
+\hline
+\end{tabular}
+}\\
+\textbf{Cluster / Warehouse-Scale Computer:} fondano servizi come SaaS e PaaS. Nel caso dei supercomputer l'enfasi è sulle prestazioni in virgola mobile e sulle reti interne veloci.
+\\\textbf{Supercomputer / HPC:} differiscono da un computer convenzionale per organizzazione, interconnessione e scala dei componenti. Struttura tipica: nodi con socket multicore, acceleratori e memoria, collegati da una rete globale di interconnessione. Come ordine di grandezza, la TOP500 riporta El Capitan (\#1) a circa 1,7 EFLOP/s, Frontier (\#2) a circa 1,2 EFLOP/s e il \#500 a circa 2 PFLOP/s.
+\\\textbf{Embedded:} è la parte del mercato in più rapida crescita. Va da processori a 8 bit economici a processori di fascia alta molto efficienti, ma non esegue software di terze parti. Soluzioni tipiche:
+\begin{itemize}
+\tightlist
+\item
+  processore standard + logica custom + SW custom;
+\item
+  processore standard + SW custom;
+\item
+  DSP standard + SW custom.
+\end{itemize}
+Hanno un ruolo crescente le FPGA.
+\subsection{Classi di parallelismo}\label{classi-di-parallelismo}
+\begin{itemize}
+\tightlist
+\item
+  \textbf{DLP (data-level):} molti dati su cui si può operare contemporaneamente.
+\item
+  \textbf{TaskLP (task-level):} parti diverse di un lavoro operano in modo indipendente.
+\end{itemize}
+
+\textbf{Architetture parallele:}
+
+\begin{tabular}{p{0.38\linewidth}p{0.50\linewidth}}
+\hline
+Architettura & Tipo di parallelismo sfruttato \\
+\hline
+ILP & DLP, in modo modesto \\
+Vettoriali e GPU & DLP \\
+TLP (thread-level) & DLP e TaskLP \\
+RLP (request-level) & task disaccoppiati \\
+\hline
+\end{tabular}
+
+\subsection{Progettare un calcolatore}\label{progettare-un-calcolatore}
+Significa:
+\begin{itemize}
+\tightlist
+\item
+  stabilire quali attributi contano per la nuova macchina;
+\item
+  massimizzare le prestazioni nel rispetto dei vincoli di costo e potenza.
+\end{itemize}
+Negli ultimi decenni ha contato l'innovazione architetturale, oltre alla tecnologia e al software. Si stima che nel 2001 la differenza tra i microprocessori migliori e quelli ottenibili con la sola tecnologia fosse oltre un fattore 15.
+\\\textbf{Tre aspetti dell'architettura:} ISA (Instruction Set Architecture), organizzazione, hardware.
+\\\textbf{Requisiti che l'architetto deve soddisfare:} funzionalità, prezzo, potenza, prestazioni, dependability.
+\subsection{Legge di Moore e costo di produzione}\label{legge-di-moore-e-costo-di-produzione}
+\textbf{Legge di Moore:} il numero di transistor integrabili in un chip raddoppia ogni 18/24 mesi.
+\\\textbf{Costo di produzione dei circuiti integrati:}
+\begin{itemize}
+\tightlist
+\item
+  conta lo \textbf{yield}, cioè la percentuale di prodotti che superano il test;
+\item
+  lo yield migliora con l'esperienza di produzione (\emph{learning curve}), e al crescere dello yield il costo scende;
+\item
+  oltre il 50\% del costo di produzione è dovuto a validazione e test.
+\end{itemize}
+
+\subsection{Potenza ed energia}\label{potenza-ed-energia}
+L'aumento di complessità e integrazione crea problemi di consumo. La potenza va considerata sia come \textbf{potenza} (statica e dinamica) sia come \textbf{energia} (rilevante soprattutto nei dispositivi portatili).
+\\\textbf{Potenza dinamica} (quella dominante finora, dovuta alla commutazione dei transistor):
+\begin{quote}
+P\_dinamica = ½ × C\_carico × V² × f
+\end{quote}
+\textbf{Potenza statica:}
+\begin{quote}
+P\_statica = V × I (25-50\% del consumo totale)
+\end{quote}
+La tensione di alimentazione è quindi scesa continuamente negli anni.
+\\\textbf{Energia dinamica:}
+\begin{quote}
+E\_dinamica = C\_carico × V²
+\end{quote}
+
+\subsection{Dependability}\label{dependability}
+È la capacità del sistema di fornire un servizio corretto. Può essere ridotta da:
+\begin{itemize}
+\tightlist
+\item
+  bug nel progetto hardware;
+\item
+  bug nel software;
+\item
+  difetti hardware introdotti dalla produzione;
+\item
+  guasti durante il funzionamento.
+\end{itemize}
+La dependability è sempre più importante. Prima riguardava spazio, avionica e centrali nucleari. Oggi anche traffico ferroviario, automotive, biomedicale e telecomunicazioni.
+\\\textbf{Misure:}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{MTTF} (Mean Time To Failure) e il suo reciproco \textbf{FIT} (1 FIT = 1 guasto in 10⁹ ore);
+\item
+  \textbf{MTBF} (Mean Time Between Failures);
+\item
+  \textbf{MTTR} (Mean Time To Repair);
+\item
+  \textbf{Disponibilità:} probabilità che il sistema funzioni correttamente in un istante generico.
+\end{itemize}
+\begin{quote}
+MTBF = MTTF + MTTR
+\end{quote}
+
+\subsection{Prestazioni}\label{prestazioni}
+\textbf{Due punti di vista:}
+\begin{itemize}
+\tightlist
+\item
+  l'utente guarda il \textbf{tempo di risposta} (tempo tra inizio e fine di un'operazione);
+\item
+  il gestore del sistema guarda il \textbf{throughput} (lavoro totale per unità di tempo).
+\end{itemize}
+\textbf{Tempi considerati:}
+\begin{itemize}
+\tightlist
+\item
+  tempo trascorso (elapsed time);
+\item
+  tempo di CPU, a sua volta diviso in tempo CPU utente e tempo CPU di sistema.
+\end{itemize}
+Il comando UNIX \texttt{time} fornisce tutte queste misure (esempio dalla slide: \texttt{90.7s\ 12.9s\ 2:39\ 65\%}, cioè user, system, elapsed e CPU/elapsed).
+
+\subsection{Valutazione delle prestazioni e benchmark}\label{valutazione-delle-prestazioni-e-benchmark}
+La valutazione si fa di norma facendo eseguire applicazioni al calcolatore. Il risultato dipende però pesantemente dalle applicazioni scelte. Il carico ideale sarebbe la miscela di programmi dell'utente, ma di solito è sconosciuta e molto variabile da utente a utente. Si usano quindi i \textbf{benchmark}.\\
+\textbf{Tipi di benchmark:}
+\begin{itemize}
+\tightlist
+\item
+  \textbf{programmi reali} (compilatori C, text processor, tool speciali), eventualmente modificati;
+\item
+  \textbf{kernel} (Livermore Loops, Linpack);
+\item
+  \textbf{toy benchmark} (Quicksort, crivello di Eratostene);
+\item
+  \textbf{benchmark sintetici} (Whetstone, Dhrystone).
+\end{itemize}
+\textbf{Suite di benchmark:} contengono più programmi diversi, in modo che i punti deboli di un componente siano attenuati dagli altri. Sono composte da kernel, frammenti di programma e applicazioni. Esempi: \textbf{SPEC} (Standard Performance Evaluation Corporation, in continua evoluzione) e \textbf{MiBench} (ambito embedded).
+\\\textbf{Riproducibilità:} i tempi riportati devono permettere di riprodurre la misura. Occorre quindi dichiarare:
+\begin{itemize}
+\tightlist
+\item
+  l'hardware (configurazione di sistema);
+\item
+  il software (OS, compilatore, programma);
+\item
+  l'input del programma.
+\end{itemize}
+
+\subsection{Confrontare e riassumere le prestazioni}\label{confrontare-e-riassumere-le-prestazioni}
+Due problemi:
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  nota la prestazione di una macchina su un insieme di programmi, qual è la sua prestazione globale?
+\item
+  note le prestazioni di due macchine sugli stessi programmi, qual è la loro prestazione relativa?
+\end{enumerate}
+\textbf{Metriche:}
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Tempo totale di esecuzione:} Σ Time\_i, con i che scorre su tutti i benchmark.
+\item
+  \textbf{Tempo normalizzato:} si sceglie una macchina di riferimento (es. VAX-11/780) e si normalizzano i tempi rispetto ad essa.
+\item
+  \textbf{Media aritmetica:} (1/n) Σ Time\_i
+\item
+  \textbf{Media aritmetica pesata:} Σ Weight\_i × Time\_i
+\end{itemize}
+\textbf{Soluzione suggerita:} misurare un carico reale e pesare i programmi in base alla loro frequenza di esecuzione, specificando con cura gli input.
+
+\subsection{Legge di Amdahl}\label{legge-di-amdahl}
+\textbf{Speedup} = prestazioni con il miglioramento / prestazioni senza il miglioramento.
+\\Dipende da due fattori:
+\begin{itemize}
+\tightlist
+\item
+  \textbf{fraction\_enhanced:} frazione del tempo di calcolo che sfrutta il miglioramento;
+\item
+  \textbf{speedup\_enhanced:} entità del miglioramento sulla parte che ne beneficia.
+\end{itemize}
+\begin{quote}
+T\_new = T\_old × {[} (1 − F\_enh) + F\_enh / S\_enh {]}
+\\Speedup\_overall = T\_old / T\_new = 1 / {[} (1 − F\_enh) + F\_enh / S\_enh {]}
+\end{quote}
+\textbf{Esempio 1.} Un miglioramento rende la macchina 10 volte più veloce per il 40\% dei programmi:
+\begin{quote}
+Speedup = 1 / (0,6 + 0,4/10) = 1 / 0,64 ≈ \textbf{1,56}
+\end{quote}
+\textbf{Esempio 2: scelta fra due soluzioni per la virgola mobile.}
+\begin{itemize}
+\tightlist
+\item
+  \emph{Soluzione 1:} radice quadrata 10× più veloce (20\% del tempo) → 1 / (0,8 + 0,2/10) ≈ \textbf{1,22}
+\item
+  \emph{Soluzione 2:} tutte le operazioni FP 2× più veloci (50\% del tempo) → 1 / (0,5 + 0,5/2) ≈ \textbf{1,33}
+\end{itemize}
+La soluzione 2 è migliore: conta più la frazione di tempo coperta del singolo fattore di miglioramento.
+
+\subsection{Equazione delle prestazioni della CPU}\label{equazione-delle-prestazioni-della-cpu}
+Il tempo di esecuzione si può ottenere osservando il sistema reale, simulando o applicando l'equazione:
+\begin{quote}
+CPU time = ( Σ CPI\_i × IC\_i ) × T\_clock
+\end{quote}
+\begin{itemize}
+\tightlist
+\item
+  \textbf{CPI\_i:} cicli di clock richiesti dall'istruzione i;
+\item
+  \textbf{IC\_i:} numero di volte che l'istruzione i viene eseguita nel programma;
+\item
+  \textbf{T\_clock:} inverso della frequenza di clock.
+\end{itemize}
+\textbf{Da cosa dipendono i tre fattori:}
+\begin{itemize}
+\tightlist
+\item
+  \textbf{CPI:} organizzazione hardware e ISA;
+\item
+  \textbf{IC:} ISA e compilatore;
+\item
+  \textbf{T\_clock:} tecnologia hardware e organizzazione.
+\end{itemize}
+\textbf{Limite:} nei processori con pipeline il CPI\_i può variare per la stessa istruzione, in funzione di:
+\begin{itemize}
+\tightlist
+\item
+  istruzioni eseguite prima e dopo;
+\item
+  comportamento del sistema di memoria (cache hit o miss).
+\end{itemize}
+Per questo la valutazione analitica del tempo di esecuzione diventa molto più difficile.
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\section{DISPENSA 2: Principi dell'Instruction Set}\label{dispensa-2-principi-dellinstruction-set}
+
+\subsection{Che cos'è l'ISA}\label{che-cosuxe8-lisa}
+L'ISA è il modo in cui il calcolatore è visto dal programmatore o dal compilatore. Ogni scelta del progettista modifica la codifica delle istruzioni. Le alternative si valutano su:
+\begin{itemize}
+\tightlist
+\item
+  prestazioni del processore;
+\item
+  complessità del processore;
+\item
+  complessità del compilatore;
+\item
+  dimensione del codice;
+\item
+  consumo.
+\end{itemize}
+Aree di prodotto diverse danno pesi diversi a questi parametri.
+
+\subsection{Tassonomia delle CPU}\label{tassonomia-delle-cpu}
+Le CPU si classificano in base alla memorizzazione interna:
+\begin{itemize}
+\item
+  \textbf{stack;}
+\item
+  \textbf{accumulatore;}
+\item
+  \textbf{registri}, nelle varianti:
+\item
+  register-memory;
+\item
+  register-register (load-store);
+\item
+  memory-memory (nessun caso reale).
+\end{itemize}
+Oggi tutti i processori sono macchine \textbf{GPR} (General-Purpose Register), perché i registri sono più veloci della memoria e più facili da usare per un compilatore.
+\\\textbf{Classificazione per operandi:}
+
+\begin{itemize}
+\tightlist
+\item
+  numero tipico di operandi per istruzione ALU (2 o 3);
+\item
+  numero tipico di operandi in memoria per istruzione ALU (da 0 a 3).
+\end{itemize}
+Esempio di codice nelle slide: la sequenza per \texttt{C\ =\ A\ +\ B} nelle quattro architetture. Un esempio di ISA load-store è RISC-V.
+
+\subsection{Le quattro caratteristiche di un'ISA}\label{le-quattro-caratteristiche-di-unisa}
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Indirizzamento della memoria
+\item
+  Operazioni dell'ISA
+\item
+  Tipo e dimensione degli operandi
+\item
+  Codifica delle istruzioni
+\end{enumerate}
+
+\subsection{Indirizzamento della memoria}\label{indirizzamento-della-memoria}
+
+\subsubsection{Endianness}\label{endianness}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Little endian:} il byte con indirizzo più basso (X\ldots X000) va nella posizione meno significativa. L'indirizzo del dato è quello del byte meno significativo.
+\item
+  \textbf{Big endian:} il byte con indirizzo più basso va nella posizione più significativa. L'indirizzo del dato è quello del byte più significativo.
+\end{itemize}
+
+\subsubsection{Allineamento}\label{allineamento}
+
+\begin{itemize}
+\tightlist
+\item
+  Ammettere \textbf{solo accessi allineati} è una limitazione.
+\item
+  Ammettere \textbf{accessi non allineati} richiede overhead hardware e overhead di prestazioni.
+\end{itemize}
+
+\subsubsection{Modi di indirizzamento}\label{modi-di-indirizzamento}
+In una macchina GPR un modo di indirizzamento specifica una costante, un registro o una locazione di memoria (tramite il suo indirizzo effettivo).
+\\Esempi nella notazione classica; le slide li mostrano come figure, quindi questi sono gli esempi standard:
+
+{\footnotesize
+\begin{tabular}{p{0.20\linewidth}p{0.25\linewidth}p{0.45\linewidth}}
+\hline
+Modo & Esempio & Significato \\
+\hline
+Register & \texttt{Add\ R4,R3} & Regs{[}R4{]} ← Regs{[}R4{]} + Regs{[}R3{]} \\
+Immediate & \texttt{Add\ R4,\#3} & Regs{[}R4{]} ← Regs{[}R4{]} + 3 \\
+Displacement & \texttt{Add\ R4,100(R1)} & Regs{[}R4{]} ← Regs{[}R4{]} + Mem{[}100+Regs{[}R1{]}{]} \\
+Register deferred (indirect) & \texttt{Add\ R4,(R1)} & Regs{[}R4{]} ← Regs{[}R4{]} + Mem{[}Regs{[}R1{]}{]} \\
+Indexed & \texttt{Add\ R3,(R1+R2)} & Regs{[}R3{]} ← Regs{[}R3{]} + Mem{[}Regs{[}R1{]}+Regs{[}R2{]}{]} \\
+Direct (absolute) & \texttt{Add\ R1,(1001)} & Regs{[}R1{]} ← Regs{[}R1{]} + Mem{[}1001{]} \\
+Memory indirect & \texttt{Add\ R1,@(R3)} & Regs{[}R1{]} ← Regs{[}R1{]} + Mem{[}Mem{[}Regs{[}R3{]}{]}{]} \\
+Autoincrement (post) & \texttt{Add\ R1,(R2)+} & usa Mem{[}Regs{[}R2{]}{]}, poi Regs{[}R2{]} incrementato della dimensione dell'operando \\
+Autodecrement (pre) & \texttt{Add\ R1,-(R2)} & Regs{[}R2{]} decrementato, poi usa Mem{[}Regs{[}R2{]}{]} \\
+Scaled & \texttt{Add\ R1,100(R2){[}R3{]}} & Regs{[}R1{]} ← Regs{[}R1{]} + Mem{[}100 + Regs{[}R2{]} + Regs{[}R3{]}×d{]} \\
+\hline
+\end{tabular}
+}
+\textbf{Effetti della scelta dei modi:}
+
+\begin{itemize}
+\tightlist
+\item
+  riduce il numero di istruzioni;
+\item
+  aumenta la complessità dell'architettura;
+\item
+  aumenta il CPI medio.
+\end{itemize}
+
+\subsubsection{Uso reale e dimensione dei campi}\label{uso-reale-e-dimensione-dei-campi}
+Dati sperimentali (architettura VAX, processore Alpha):
+\begin{itemize}
+\tightlist
+\item
+  I modi \textbf{displacement, immediate e register indirect} rappresentano dal 75\% al 99\% degli usi.
+\item
+  Il campo \textbf{displacement} dovrebbe essere di 12-16 bit, per coprire dal 75\% al 99\% degli spiazzamenti.
+\item
+  Il campo \textbf{immediate} dovrebbe essere di almeno 8 o 16 bit, per coprire rispettivamente circa il 50\% e l'80\% dei casi.
+\end{itemize}
+
+\subsection{Operazioni dell'ISA}\label{operazioni-dellisa}
+\textbf{Principio:} rendere veloce il caso comune. Le istruzioni non sono tutte eseguite con la stessa frequenza, quindi le più usate vanno rese più veloci. Le slide confrontano la frequenza delle istruzioni su 80x86 e su RISC-V (SPECint2006).
+
+\subsubsection{Istruzioni di controllo del flusso}\label{istruzioni-di-controllo-del-flusso}
+Quattro categorie:
+\begin{itemize}
+\tightlist
+\item
+  salti condizionati (branch);
+\item
+  salti incondizionati (jump);
+\item
+  chiamate di procedura;
+\item
+  ritorni da procedura.
+\end{itemize}
+I \textbf{branch condizionati} sono di gran lunga i più frequenti.
+\\\textbf{Indirizzo di destinazione:} normalmente specificato come spiazzamento rispetto al PC (\textbf{PC-relative}). Vantaggi:
+
+\begin{itemize}
+\tightlist
+\item
+  si risparmiano bit, perché la destinazione è spesso vicina alla sorgente;
+\item
+  il codice è \textbf{indipendente dalla posizione}.
+\end{itemize}
+\textbf{Jump e call register-indirect} permettono di:
+
+\begin{itemize}
+\tightlist
+\item
+  scrivere salti con destinazione non nota in compilazione;
+\item
+  implementare costrutti case/switch;
+\item
+  supportare librerie condivise dinamiche (caricate solo quando chiamate);
+\item
+  supportare funzioni virtuali (chiamata di funzioni diverse a seconda del tipo di dato).
+\end{itemize}
+
+\subsubsection{Procedure}\label{procedure}
+Bisogna salvare:
+\begin{itemize}
+\tightlist
+\item
+  l'indirizzo di ritorno;
+\item
+  i registri usati, con due strategie: \textbf{caller saving} (a carico del chiamante) o \textbf{callee saving} (a carico del chiamato).
+\end{itemize}
+
+\subsubsection{Sintesi}\label{sintesi}
+
+\begin{itemize}
+\tightlist
+\item
+  Poche istruzioni coprono la maggior parte del tempo di esecuzione: load, store, add, subtract, move registro-registro, and, shift, compare equal, compare not equal, branch, jump, call, return.
+\item
+  Per i branch, uno spiazzamento PC-relative di almeno 8 bit è la scelta migliore.
+\item
+  Register-indirect e PC-relative possono servire anche per call e return.
+\end{itemize}
+
+\subsection{Tipo e dimensione degli operandi}\label{tipo-e-dimensione-degli-operandi}
+Tipi di dato più comuni:
+
+{\footnotesize
+\begin{tabular}{p{0.56\linewidth}p{0.34\linewidth}}
+\hline
+Tipo & Dimensione \\
+\hline
+char & 1 byte \\
+half word & 2 byte \\
+word & 4 byte \\
+double word & 8 byte \\
+FP singola precisione & 4 byte \\
+FP doppia precisione & 8 byte \\
+\hline
+\end{tabular}
+}
+
+Le slide mostrano anche la distribuzione degli accessi ai dati per dimensione.
+
+\subsection{Codifica delle istruzioni}\label{codifica-delle-istruzioni}
+La codifica dipende da quali istruzioni compongono l'ISA e da quali modi di indirizzamento sono supportati.
+
+\begin{itemize}
+\tightlist
+\item
+  Con \textbf{molti modi di indirizzamento} si usa un \textbf{address specifier} che indica il modo ed eventualmente i registri coinvolti.
+\item
+  Con \textbf{pochi modi} questi si codificano insieme all'opcode.
+\end{itemize}
+\textbf{Tre tipi di codifica:}
+
+{\footnotesize
+\begin{tabular}{p{0.19\linewidth}p{0.71\linewidth}}
+\hline
+Codifica & Caratteristiche \\
+\hline
+\textbf{Variabile} & qualunque numero di operandi, istruzioni di lunghezza variabile, prestazioni più basse, dimensione del codice minima \\
+\textbf{Fissa} & numero fisso di operandi, address specifier nell'opcode, istruzioni di lunghezza fissa, massime prestazioni, codice più grande \\
+\textbf{Ibrida} & più formati scelti dall'opcode, compromesso tra dimensione del codice e prestazioni \\
+\hline
+\end{tabular}
+}
+
+\textbf{Questioni in conflitto per il progettista:}
+
+\begin{itemize}
+\tightlist
+\item
+  dimensione del codice;
+\item
+  dimensione dell'ISA, numero di modi di indirizzamento e numero di registri;
+\item
+  complessità dell'hardware di fetch e decodifica.
+\end{itemize}
+
+\subsection{Interazione hardware-compilatore}\label{interazione-hardware-compilatore}
+Oggi il codice assembly è prodotto solo dai compilatori, quindi progettista della CPU e autore del compilatore devono collaborare.
+\\\textbf{Allocazione dei registri:} decidere quali variabili mettere in quali registri e quando è una fase critica dell'ottimizzazione. Si basa sul \textbf{graph coloring} e funziona meglio con molti registri (più di 16).
+\\\textbf{Accesso alle variabili:} l'allocazione in registri è possibile solo per variabili nello stack o globali in memoria. È impossibile per le variabili nell'heap, a causa dell'\textbf{aliasing}: l'accesso avviene tramite puntatori.
+\\\textbf{Come l'architetto aiuta chi scrive il compilatore:}
+\begin{itemize}
+\tightlist
+\item
+  \emph{Rendere veloce il caso frequente e corretto il caso raro.}
+\item
+  \textbf{Regolarità.}
+\item
+  \textbf{Offrire primitive, non soluzioni.}
+\item
+  \textbf{Semplificare i compromessi} tra alternative.
+\item
+  \textbf{Fornire istruzioni che legano come costanti} le quantità note in compilazione.
+\end{itemize}
+\textbf{Raccomandazioni finali:}
+
+\begin{itemize}
+\tightlist
+\item
+  almeno 16 registri;
+\item
+  ortogonalità;
+\item
+  semplicità.
+\end{itemize}
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\section{DISPENSA 4: Pipelining di base}\label{dispensa-4-pipelining-di-base}
+
+\subsection{Che cos'è la pipeline}\label{che-cosuxe8-la-pipeline}
+Il \textbf{pipelining} è una tecnica di implementazione in cui più istruzioni vengono sovrapposte nell'esecuzione. Unità diverse (\emph{pipe stage} o segmenti) completano in parallelo parti diverse di istruzioni diverse.
+\\\textbf{Definizioni:}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Throughput:} numero di istruzioni che escono dalla pipeline per unità di tempo.
+\item
+  \textbf{Machine cycle:} durata di uno step, di norma pari a un ciclo di clock. Tutti gli stadi sono sincronizzati, quindi la durata è fissata dallo \textbf{stadio più lento}.
+\item
+  \textbf{CPI:} cicli di clock per istruzione.
+\end{itemize}
+\textbf{Pipeline ideale:} gli stadi sono perfettamente bilanciati (stessa durata). Con n stadi:
+
+\begin{quote}
+throughput\_pipelined = throughput\_unpipelined × n
+\end{quote}
+
+\subsection{Processore di esempio senza pipeline}\label{processore-di-esempio-senza-pipeline}
+Ogni istruzione richiede al massimo 5 cicli:
+
+{\small
+\begin{tabular}{p{0.16\linewidth}p{0.72\linewidth}}
+\hline
+Stadio & Nome \\
+\hline
+IF & Instruction Fetch \\
+ID & Instruction Decode / Register Fetch \\
+EX & Execution / Effective Address \\
+MEM & Memory access / Branch completion \\
+WB & Write-Back \\
+\hline
+\end{tabular}
+}\\
+\textbf{Operazioni per stadio (RISC-V):}
+
+\begin{itemize}
+\item
+  \textbf{IF:} \texttt{IR\ ←\ Mem{[}PC{]}}, \texttt{NPC\ ←\ PC\ +\ 4}
+\item
+  \textbf{ID:} \texttt{A\ ←\ Regs{[}IR19..15{]}}, \texttt{B\ ←\ Regs{[}IR24..20{]}}, \texttt{Imm\ ←} estensione di segno di \texttt{IR31..20}. La decodifica a campi fissi permette di decodificare mentre si leggono i registri. Formati: R-type (Function7, Rs2, Rs1, Function3, Rd, Opcode) e I-type (Imm{[}11:0{]}, Rs1, Function3, Rd, Opcode).
+\item
+  \textbf{EX:}\begin{itemize}
+    \item
+    riferimento a memoria: \texttt{ALUOutput\ ←\ A\ +\ Imm};
+    \item
+    ALU registro-registro: \texttt{ALUOutput\ ←\ A\ funct\ B};
+    \item
+    ALU registro-immediato: \texttt{ALUOutput\ ←\ A\ funct\ Imm};
+    \item
+    branch: \texttt{ALUOutput\ ←\ NPC\ +\ Imm\textless{}\textless{}2}, \texttt{Cond\ ←\ (A\ ==\ B)}.
+ \end{itemize}\item
+  \textbf{MEM:}\begin{itemize}
+\item
+  load: \texttt{LMD\ ←\ Mem{[}ALUOutput{]}};
+\item
+  store: \texttt{Mem{[}ALUOutput{]}\ ←\ B};
+\item
+  branch: se \texttt{cond} allora \texttt{PC\ ←\ ALUOutput}, altrimenti \texttt{PC\ ←\ NPC}.
+\end{itemize}\item
+  \textbf{WB:} scrittura in \texttt{Regs{[}IR11..7{]}} di \texttt{ALUOutput} (istruzioni ALU) o \texttt{LMD} (load).
+\end{itemize}
+\textbf{Comportamento e ottimizzazioni:}
+
+\begin{itemize}
+\tightlist
+\item
+  tutte le istruzioni richiedono 5 cicli, tranne i branch che ne richiedono 4;
+\item
+  si può ridurre il CPI medio (es. completando le ALU durante MEM);
+\item
+  si possono evitare duplicazioni hardware (ALU, memoria);
+\item
+  esiste l'alternativa single-clock (un'istruzione per ciclo);
+\item
+  serve una semplice unità di controllo per i segnali del datapath.
+\end{itemize}
+
+\subsection{Versione con pipeline}\label{versione-con-pipeline}
+
+\begin{itemize}
+\item
+  Ogni ciclo parte una nuova istruzione, e risorse diverse lavorano su istruzioni diverse.
+\item
+  Ogni risorsa può essere usata per \textbf{un solo scopo per ciclo}, quindi servono:
+\item
+  \textbf{memorie (cache) istruzioni e dati separate};
+\item
+  un register file che soddisfi due richieste nello stesso ciclo: lettura in ID (seconda metà del ciclo) e scrittura in WB (prima metà);
+\item
+  il PC modificato nello stadio IF (il problema dei branch è trattato dopo);
+\item
+  \textbf{registri di pipeline} tra gli stadi.
+\end{itemize}
+\textbf{Prestazioni:}
+
+\begin{itemize}
+\tightlist
+\item
+  la pipeline aumenta il \textbf{throughput} senza rendere più veloce la singola istruzione;
+\item
+  la singola istruzione risulta anzi più lenta per l'overhead del controllo;
+\item
+  la profondità è limitata dal bilanciamento degli stadi e dall'overhead di pipeline (ritardo dei registri di pipeline, clock skew).
+\end{itemize}
+\textbf{Esempio numerico.} Clock 1 ns. ALU e branch richiedono 4 cicli, le operazioni di memoria 5. Frequenze: 40\%, 20\%, 40\%.
+
+\begin{itemize}
+\tightlist
+\item
+  Tempo medio senza pipeline = 1 ns × ((0,4 + 0,2) × 4 + 0,4 × 5) = 1 ns × 4,4 = \textbf{4,4 ns}.
+\item
+  Con la pipeline il clock rallenta del 20\%, quindi 1,2 ns per istruzione.
+\item
+  \textbf{Speedup} = 4,4 / 1,2 ≈ \textbf{3,7}.
+\end{itemize}
+
+\subsection{Hazard}\label{hazard}
+Gli \textbf{hazard} sono situazioni che impediscono a un'istruzione di eseguire nel ciclo previsto. Tre classi:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{strutturali:} conflitto su una risorsa;
+\item
+  \textbf{sui dati:} un'istruzione dipende dal risultato di una precedente;
+\item
+  \textbf{di controllo:} dipendono da branch e altre istruzioni che modificano il PC.
+\end{itemize}
+\textbf{Stalli:}
+
+\begin{itemize}
+\tightlist
+\item
+  si blocca la pipeline per uno o più cicli;
+\item
+  le istruzioni \textbf{successive} a quella bloccata si fermano;
+\item
+  quelle \textbf{precedenti} proseguono;
+\item
+  lo stallo introduce una \textbf{bolla} (bubble).
+\end{itemize}
+
+\subsection{Hazard strutturali}\label{hazard-strutturali}
+Si verificano quando un'unità non riesce a eseguire tutte le operazioni previste in un ciclo. Esempi:
+
+\begin{itemize}
+\tightlist
+\item
+  un'unità non completa il compito in un ciclo;
+\item
+  un solo write port nel register file ma due scritture richieste;
+\item
+  una memoria a singola porta con più accessi contemporanei (es. fetch dell'istruzione i+3 ritardato, con nessuna istruzione completata nel ciclo corrispondente).
+\end{itemize}
+\textbf{Rimozione:} richiede nuovo hardware o miglioramenti. Il progettista fa un compromesso tra prestazioni e costo in base alla \textbf{frequenza} con cui l'hazard si presenta.
+\\\textbf{Esempio.} Il 40\% delle istruzioni accede alla memoria. La macchina con hazard strutturale ha un clock 1,05 volte più veloce. Quanto è più veloce quella senza hazard?
+
+\begin{itemize}
+\tightlist
+\item
+  Senza hazard: tempo = CPI\_ideale × T\_clock.
+\item
+  Con hazard: CPI = 1 + 0,4 × 1 = 1,4, e T\_clock = T\_clock\_no / 1,05.
+\item
+  Tempo medio con hazard = 1,4 × T\_clock\_no / 1,05 ≈ \textbf{1,33 × T\_clock\_no}.
+\end{itemize}
+La macchina senza hazard strutturale risulta quindi circa \textbf{1,33 volte più veloce}.
+
+\subsection{Hazard sui dati}\label{hazard-sui-dati}
+La sovrapposizione cambia l'ordine degli accessi in lettura/scrittura agli operandi, con rischio di \textbf{risultati errati} o \textbf{comportamento non deterministico}.
+\\\textbf{Esempio:}
+
+\begin{verbatim}
+ADD R1, R2, R3
+SUB R4, R1, R5
+AND R6, R1, R7
+OR  R8, R1, R9
+XOR R10, R1, R11
+\end{verbatim}
+ADD scrive R1 in WB.
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{SUB} legge R1 in ID due cicli prima che sia disponibile → risultato errato.
+\item
+  \textbf{AND} lo legge un ciclo prima → errato.
+\item
+  \textbf{OR} lo legge nello stesso ciclo della scrittura → corretto, purché le scritture nel register file avvengano \textbf{prima} delle letture.
+\item
+  \textbf{XOR} lo legge il ciclo dopo → corretto.
+\end{itemize}
+\textbf{Effetto degli interrupt:} se un interrupt interviene durante un pezzo di codice critico, la correttezza può essere ripristinata per caso, con comportamento non deterministico.
+\\\textbf{Soluzioni:}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{stallare} le istruzioni che richiedono il dato finché non è disponibile;
+\item
+  \textbf{forwarding (bypassing)}.
+\end{itemize}
+
+\subsection{Forwarding}\label{forwarding}
+Hardware dedicato nel datapath rileva quando una precedente operazione ALU deve scrivere il registro che è sorgente dell'operazione corrente. Se sì, seleziona come ingresso ALU il \textbf{risultato dell'ALU} invece del valore del register file.
+\\L'hardware deve:
+
+\begin{itemize}
+\tightlist
+\item
+  poter inoltrare un dato da una qualunque istruzione già avviata, purché non abbia ancora scritto il dato nella destinazione finale;
+\item
+  \textbf{non} inoltrare nulla se l'istruzione successiva è stallata o c'è stato un interrupt.
+\end{itemize}
+\textbf{Esempi:} dato inoltrato da EX/MEM al secondo ingresso ALU, o da MEM/WB al primo ingresso ALU.
+\\\textbf{Generalizzazione:} per evitare sempre gli stalli, il forwarding deve poter andare da \textbf{qualunque registro di pipeline a qualunque ingresso di qualunque unità funzionale}. Esempio: \texttt{ADD\ R1,R2,R3;\ LD\ R4,0(R1);\ SD\ R4,12(R1)} richiede forwarding verso l'ALU e verso gli ingressi della memoria dati.
+\\\textbf{Cause degli hazard sui dati:} dipendenza tra istruzioni abbastanza vicine da cambiare l'ordine di accesso a un operando. Può riguardare:
+
+\begin{itemize}
+\tightlist
+\item
+  operandi \textbf{registro};
+\item
+  operandi \textbf{memoria}, possibile se load e store non accedono nello stesso stadio o se l'esecuzione prosegue mentre un'istruzione attende un cache miss.
+\end{itemize}
+
+\subsection{Hazard che richiedono stallo}\label{hazard-che-richiedono-stallo}
+Non tutti gli hazard si risolvono col forwarding. Esempio:
+
+\begin{verbatim}
+LD  R1, 0(R2)
+SUB R4, R1, R5
+AND R6, R1, R7
+OR  R8, R1, R9
+\end{verbatim}
+Il dato del load è disponibile solo a fine MEM, ma SUB lo richiede all'inizio di EX: il percorso di forwarding andrebbe \textbf{indietro nel tempo}, quindi è impossibile. Serve una \textbf{pipeline interlock} che forza una bolla.
+
+\subsection{Implementazione del controllo}\label{implementazione-del-controllo}
+A ogni ciclo:
+
+\begin{itemize}
+\tightlist
+\item
+  tutti i test per rilevare un hazard sui dati si fanno quando l'istruzione è in \textbf{ID};
+\item
+  se si rileva un hazard, si attiva il forwarding appropriato \textbf{oppure} si stalla l'istruzione prima che entri nello stadio dove gli operandi non sono disponibili.
+\end{itemize}
+\textbf{Load interlock detection:} quando una load è in EX e un'istruzione che usa il valore caricato è in ID, si confrontano l'opcode dell'istruzione in ID/EX (è una load?) e i registri sorgente di IF/ID con la destinazione della load. Se coincidono, l'unità di controllo inserisce uno stallo e impedisce di avanzare alle istruzioni in IF e ID.
+\\\textbf{Come si introduce uno stallo} (istruzione in ID, stallo in EX):
+
+\begin{itemize}
+\tightlist
+\item
+  forzare una \textbf{nop} nel registro ID/EX (in RISC-V \texttt{addi\ x0,\ x0,\ 0});
+\item
+  far mantenere il valore corrente al registro IF/ID;
+\item
+  \textbf{congelare il PC}.
+\end{itemize}
+\textbf{Logica di forwarding:}
+
+\begin{itemize}
+\tightlist
+\item
+  il dato viene dall'uscita dell'ALU o della memoria dati;
+\item
+  va agli ingressi ALU, agli ingressi della memoria dati, o all'unità di rilevamento zero (branch);
+\item
+  si confrontano i campi destinazione delle istruzioni in EX/MEM e MEM/WB con i campi sorgente delle istruzioni in IF/ID, ID/EX ed EX/MEM.
+\end{itemize}
+
+\subsection{Hazard di controllo}\label{hazard-di-controllo}
+Dipendono dai branch (condizionati e non), che possono cambiare il PC quando l'istruzione successiva è già stata fetchata. Nei branch condizionati la decisione può arrivare ancora più tardi.
+\\Nell'implementazione RISC-V di base il PC viene scritto con l'indirizzo di destinazione alla fine di EX, cioè \textbf{2 cicli} dopo l'IF del branch.
+\\\textbf{Soluzione di base (stallare appena si rileva il branch in ID):}
+
+\begin{itemize}
+\tightlist
+\item
+  decidere prima se il branch è preso;
+\item
+  calcolare prima il nuovo PC.
+\end{itemize}
+\textbf{Pipeline base:} se il branch è preso si perdono sempre \textbf{2 cicli}.
+\\\textbf{Pipeline modificata:} si sposta l'unità di confronto di uno stadio in avanti (decisione in ID) e si aggiunge un sommatore per calcolare l'indirizzo di destinazione un ciclo prima. Se il branch è preso si perde \textbf{1 ciclo}, perché l'istruzione fetchata subito dopo è sempre inutile.
+
+\subsection{Tecniche per ridurre il costo dei branch}\label{tecniche-per-ridurre-il-costo-dei-branch}
+
+{\footnotesize
+\begin{tabular}{p{0.20\linewidth}p{0.70\linewidth}}
+\hline
+Tecnica & Idea \\
+\hline
+\textbf{Freezing} & pipeline bloccata (o svuotata) appena si rileva un branch, fino alla decisione. La più semplice da implementare. \\
+\textbf{Predict untaken} & si assume il branch non preso, senza cambiare lo stato della pipeline finché la decisione non è presa. Se invece è preso, si annullano le operazioni (ad es. trasformando l'istruzione già fetchata in nop). Il costo dipende dall'esito. \\
+\textbf{Predict taken} & se l'indirizzo di destinazione è noto prima dell'esito, si può assumere il branch preso. \\
+\textbf{Delayed branch} & si riempie lo slot dopo il branch (\emph{branch-delay slot}) con istruzioni da eseguire \textbf{qualunque sia l'esito}. Spetta al compilatore; il processore non fa nulla di speciale. \\
+\hline
+\end{tabular}
+}
+
+\textbf{Ruolo del compilatore:} con predict taken o untaken, può generare codice che massimizza la probabilità di predizione corretta. Esempio: il costrutto \texttt{for} si adatta a predict untaken, il \texttt{do\ while} a predict taken.
+\\\textbf{Delayed branch:} l'efficacia dipende dalla capacità del compilatore di trovare istruzioni adatte. Con questa tecnica solo circa il \textbf{30\%} dei branch produce una penalità. Con pipeline molto profonde gli slot di ritardo diventano più lunghi e il vantaggio minore, quindi molte RISC attuali non supportano più i delayed branch.
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\section{DISPENSA 5: Operazioni multiciclo}\label{dispensa-5-operazioni-multiciclo}
+
+\subsection{Operazioni in virgola mobile}\label{operazioni-in-virgola-mobile}
+Le unità FP eseguono operazioni più complesse delle unità intere. Per farle completare in un solo ciclo il progettista dovrebbe usare un clock molto lento o rendere le unità molto complesse. La soluzione più diffusa è che richiedano \textbf{più cicli}: lo stadio EX è composto da unità funzionali diverse e viene \textbf{ripetuto} tante volte quanto serve all'istruzione.
+
+\subsection{Latenza e intervallo di iniziazione}\label{latenza-e-intervallo-di-iniziazione}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Latenza:} numero di cicli che devono intercorrere tra un'istruzione che produce un risultato e un'istruzione che lo usa.
+\item
+  \textbf{Initiation interval:} numero di cicli che devono trascorrere tra l'emissione di due operazioni dello stesso tipo sulla stessa unità.
+\end{itemize}
+
+{\small
+\begin{tabular}{p{0.32\linewidth}p{0.20\linewidth}p{0.31\linewidth}}
+\hline
+Unità funzionale & Latenza & Initiation interval \\
+\hline
+ALU intera & 0 & 1 \\
+Memoria dati & 1 & 1 \\
+FP add & 3 & 1 \\
+FP/intero multiply & 6 & 1 \\
+FP/intero divide & 24 & 25 \\
+\hline
+\end{tabular}
+}
+
+Le unità FP possono essere \textbf{pipelined} con A stadi, oppure \textbf{non pipelined} e richiedere B cicli. Il divisore, ad esempio, non è in pipeline.
+\\\textbf{Struttura degli stadi} (esempio):
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{fmul.d}: IF, ID, M1\ldots M7, MEM, WB
+\item
+  \texttt{fadd.d}: IF, ID, A1\ldots A4, MEM, WB
+\item
+  \texttt{fld}/\texttt{fsd}: IF, ID, EX, MEM, WB
+\end{itemize}
+
+\subsection{Hazard con la struttura multiciclo}\label{hazard-con-la-struttura-multiciclo}
+Gli hazard diventano \textbf{più frequenti}.
+
+\subsubsection{Hazard strutturali}\label{hazard-strutturali-1}
+
+\begin{itemize}
+\tightlist
+\item
+  Il divisore non è in pipeline, quindi più istruzioni possono richiederlo contemporaneamente.
+\item
+  Le istruzioni hanno durate diverse, quindi in un ciclo possono servire \textbf{più scritture sui registri} di una disponibile.
+\end{itemize}
+\textbf{Soluzioni:}
+
+\begin{itemize}
+\tightlist
+\item
+  aggiungere porte di scrittura (di solito troppo costoso);
+\item
+  \textbf{forzare un hazard strutturale}, stallando le istruzioni in ID oppure prima di entrare in MEM o WB.
+\end{itemize}
+
+\subsubsection{Hazard RAW più pesanti}\label{hazard-raw-piuxf9-pesanti}
+Con latenze più lunghe gli stalli per dati bloccano la pipeline più a lungo.
+
+\subsubsection{Nuovi hazard: WAW}\label{nuovi-hazard-waw}
+Le istruzioni \textbf{non raggiungono più WB in ordine}. Esempio: una \texttt{fld} potrebbe scrivere F2 prima di una \texttt{fadd.d} precedente che ha la stessa destinazione, causando un hazard \textbf{WAW}.
+\\\textbf{Soluzione:} prima di emettere un'istruzione allo stadio EX, controllare se scriverà sullo stesso registro di un'istruzione ancora in EX. In tal caso la nuova istruzione viene stallata.
+
+\subsection{Riepilogo dei controlli in ID}\label{riepilogo-dei-controlli-in-id}
+Se il rilevamento degli hazard avviene sempre in ID, servono tre controlli:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{hazard strutturali} (divisore e porta di scrittura);
+\item
+  \textbf{hazard RAW:} se un registro sorgente è tra le destinazioni di istruzioni pendenti e non sarà disponibile al momento giusto;
+\item
+  \textbf{hazard WAW:} se l'istruzione in ID ha la stessa destinazione di una qualunque istruzione in A1\ldots A4, D, M1\ldots M7.
+\end{enumerate}
+
+\subsection{La pipeline del MIPS R4000}\label{la-pipeline-del-mips-r4000}
+Il \textbf{MIPS R4000} è un microprocessore a 64 bit del 1991, con un ISA simile a MIPS64. Usa una pipeline più profonda, di \textbf{8 stadi}, per tenere conto della cache più lenta e del clock più alto: gli accessi alla memoria sono scomposti in più stadi. Le pipeline lunghe si chiamano a volte \textbf{superpipeline}.
+\\\textbf{Gli 8 stadi} (la sigla è quella standard del libro):
+
+{\small
+\begin{tabular}{p{0.14\linewidth}p{0.76\linewidth}}
+\hline
+Stadio & Funzione \\
+\hline
+IF & prima parte del fetch dell'istruzione \\
+IS & seconda parte del fetch \\
+RF & decodifica, lettura registri, controllo hazard \\
+EX & esecuzione (indirizzo effettivo, ALU, target del branch, valutazione condizione) \\
+DF & prima parte del fetch del dato \\
+DS & seconda parte del fetch del dato \\
+TC & ultima parte (controllo tag) \\
+WB & write-back per load e operazioni registro-registro \\
+\hline
+\end{tabular}
+}
+
+Sia gli accessi alla memoria istruzioni sia quelli ai dati sono in pipeline: una nuova istruzione può partire a ogni ciclo.
+\\\textbf{Caratteristiche:}
+
+\begin{itemize}
+\tightlist
+\item
+  serve \textbf{più forwarding};
+\item
+  il \textbf{load delay slot} passa a 2 cicli;
+\item
+  il \textbf{branch delay slot} passa a 3 cicli.
+\end{itemize}
+Nel load delay slot il dato è disponibile alla fine di DS e, attivando la logica di forwarding, viene passato all'istruzione che lo usa. Nei branch la condizione si valuta in EX.
+
+\subsection{Pipeline FP dell'R4000}\label{pipeline-fp-dellr4000}
+L'unità FP è composta da tre unità funzionali (divisore, moltiplicatore, sommatore) e può essere vista come 8 stadi:
+
+{\small
+\begin{tabular}{p{0.14\linewidth}p{0.22\linewidth}p{0.54\linewidth}}
+\hline
+Stadio & Unità & Descrizione \\
+\hline
+A & adder & somma delle mantisse \\
+D & divider & divisione \\
+E & multiplier & test delle eccezioni \\
+M & multiplier & moltiplicazione I \\
+N & multiplier & moltiplicazione II \\
+R & adder & arrotondamento \\
+S & adder & shift degli operandi \\
+U & --- & unpack dei numeri \\
+\hline
+\end{tabular}
+}
+
+La latenza delle operazioni FP è ridotta di 1 se la destinazione è una store.
+
+\subsection{Prestazioni}\label{prestazioni}
+
+\begin{itemize}
+\tightlist
+\item
+  Nei programmi \textbf{interi}, i ritardi dei branch sono il contributo maggiore al CPI totale.
+\item
+  Nei programmi \textbf{FP}, gli stalli sui risultati FP sono il contributo maggiore.
+\item
+  Il CPI totale varia tra \textbf{1,2 e 2,8}, a seconda del programma.
+\end{itemize}
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\section{DISPENSA 6: Eccezioni e interrupt nelle pipeline}\label{dispensa-6-eccezioni-e-interrupt-nelle-pipeline}
+
+\subsection{Che cosa sono}\label{che-cosa-sono}
+Le eccezioni sono eventi che modificano il normale ordine di esecuzione del programma. Sono più complesse da gestire in una pipeline, perché più istruzioni sono in esecuzione contemporaneamente.
+\\\textbf{Distinzione (spesso confusa):}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Eccezione:} di solito un evento interno alla CPU, come overflow in virgola mobile, fault della MMU (es. page fault), trap (SWI).
+\item
+  \textbf{Interrupt:} di solito un evento esterno di I/O, come una richiesta di un dispositivo o il reset.
+\end{itemize}
+
+\subsection{Cause di eccezioni}\label{cause-di-eccezioni}
+Richiesta di un dispositivo di I/O, chiamata al sistema operativo da un programma utente, tracing dell'esecuzione, breakpoint (interrupt richiesto dal programmatore), overflow o underflow aritmetico intero, anomalia aritmetica FP, page fault, accessi in memoria non allineati, violazione della protezione della memoria, istruzione non definita, malfunzionamento hardware, mancanza di alimentazione.
+
+\subsection{Classificazione}\label{classificazione}
+Cinque coppie di categorie:
+
+{\footnotesize
+\begin{tabular}{p{0.32\linewidth}p{0.58\linewidth}}
+\hline
+Classificazione & Significato \\
+\hline
+\textbf{Sincrona / asincrona} & Sincrona: può essere scatenata sempre nella stessa posizione del codice. Asincrona: di norma generata da dispositivi esterni. \\
+\textbf{Richiesta dall'utente / coerced} & Le prime sono simili a procedure; le seconde sfuggono al controllo del programma utente. \\
+\textbf{Mascherabile / non mascherabile} & L'utente può di norma forzare l'hardware a non rispondere alle richieste mascherabili. \\
+\textbf{Dentro / tra istruzioni} & Nel primo caso sono generate dall'istruzione stessa. \\
+\textbf{Resume / terminate} & Dopo l'attivazione il programma può terminare, oppure eseguire qualcosa e riprendere. \\
+\hline
+\end{tabular}
+}
+
+\subsection{Macchine restartable}\label{macchine-restartable}
+Sono in grado di gestire un'eccezione, salvare lo stato e ripartire senza influenzare l'esecuzione del programma. Quasi tutti i processori attuali lo sono.
+\\\textbf{Come si ferma l'esecuzione:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  si forza un'istruzione \textbf{trap} nella pipeline al successivo stadio IF;
+\item
+  finché il trap non è eseguito, si \textbf{disabilitano tutte le scritture} per l'istruzione che ha causato l'eccezione e per tutte le successive nella pipeline;
+\item
+  quando il gestore riceve il controllo, salva subito il \textbf{PC dell'istruzione difettosa}.
+\end{enumerate}
+\textbf{Come si riparte:} istruzioni speciali ricaricano il PC e riavviano il flusso di istruzioni.
+
+\subsection{Protocolli di interrupt}\label{protocolli-di-interrupt}
+\textbf{80x86:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  un dispositivo esterno invia una richiesta;
+\item
+  la CPU rileva l'interrupt;
+\item
+  legge dal bus il \textbf{tipo di interrupt N};
+\item
+  salva sullo stack la PSW e l'indirizzo di ritorno (Code Segment e Instruction Pointer);
+\item
+  azzera i flag di interrupt, disabilitando gli interrupt esterni e il trap mode;
+\item
+  usando N come indice, legge dalla \textbf{Interrupt Vector Table} l'indirizzo a cui saltare;
+\item
+  salta alla \textbf{Interrupt Service Routine}.
+\end{enumerate}
+\textbf{ARM:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  richiesta da un dispositivo esterno;
+\item
+  la CPU rileva l'interrupt;
+\item
+  mette sullo stack il frame corrente, composto da 8 registri tra cui PC e Processor Status Register;
+\item
+  aggiorna i flag del processore e salta all'indirizzo dato dal tipo N; in quella posizione può esserci un nuovo salto alla vera ISR.
+\end{enumerate}
+
+\subsection{Eccezioni precise}\label{eccezioni-precise}
+Un processore ha eccezioni \textbf{precise} se la pipeline può essere fermata in modo che:
+
+\begin{itemize}
+\tightlist
+\item
+  le istruzioni \textbf{precedenti} a quella che ha scatenato l'eccezione siano \textbf{completate};
+\item
+  le istruzioni \textbf{successive} possano essere \textbf{riavviate da zero}.
+\end{itemize}
+Ripartire da un'eccezione non precisa può essere molto difficile. La gestione precisa è un requisito per la maggior parte delle architetture, almeno per le istruzioni intere.
+\\\textbf{Costo:} alcuni processori (Alpha 21064, MIPS R800) implementano le eccezioni precise solo in modalità debug, circa \textbf{10 volte più lenta} della modalità normale.
+
+\subsection{Eccezioni imprecise}\label{eccezioni-imprecise}
+Garantire eccezioni precise è più complesso con istruzioni multiciclo.
+\\\textbf{Esempio:}
+
+\begin{verbatim}
+DIV.D F0, F2, F4
+ADD.D F10, F10, F8
+SUB.D F12, F12, F14
+\end{verbatim}
+ADD.D e SUB.D completano prima di DIV.D (\textbf{completamento fuori ordine}). Se un'eccezione si verifica durante SUB.D, l'eccezione è \textbf{imprecisa}.
+\\\textbf{Soluzioni:}
+
+\begin{itemize}
+\tightlist
+\item
+  accettare le eccezioni imprecise;
+\item
+  offrire una modalità veloce ma imprecisa e una lenta ma precisa (una sola istruzione FP alla volta);
+\item
+  forzare le unità FP a determinare in anticipo se un'istruzione può generare eccezione, emettendo le successive solo quando le precedenti sono garantite sicure;
+\item
+  \textbf{bufferizzare i risultati} di ogni istruzione finché tutte le precedenti non sono completate.
+\end{itemize}
+
+\subsection{Eccezioni in MIPS}\label{eccezioni-in-mips}
+
+{\small
+\begin{tabular}{p{0.14\linewidth}p{0.76\linewidth}}
+\hline
+Stadio & Cause \\
+\hline
+IF & page fault nel fetch dell'istruzione; accesso in memoria non allineato; violazione di protezione \\
+ID & opcode non definito o illegale \\
+EX & eccezione aritmetica \\
+MEM & page fault sul dato; accesso non allineato; violazione di protezione \\
+WB & nessuna \\
+\hline
+\end{tabular}
+}
+
+\textbf{Eccezioni contemporanee.} Esempio: \texttt{LD} seguita da \texttt{DADD}. Un page fault sul dato può verificarsi in MEM della LD e un'eccezione aritmetica in EX della DADD. Si gestisce prima la prima e, se la causa è rimossa, poi la seconda.
+\\\textbf{Ordine delle eccezioni.} Due eccezioni possono verificarsi in ordine \textbf{opposto} rispetto alle istruzioni a cui si riferiscono. Esempio: un page fault sul fetch della seconda istruzione avviene prima di un page fault sul dato della prima.
+\\\textbf{Soluzione:}
+
+\begin{itemize}
+\tightlist
+\item
+  a ogni istruzione nella pipeline si associa un \textbf{flag di stato};
+\item
+  se un'istruzione causa un'eccezione, il flag viene impostato;
+\item
+  se il flag è impostato, l'istruzione \textbf{non può eseguire scritture};
+\item
+  quando un'istruzione raggiunge l'ultimo stadio con il flag impostato, \textbf{l'eccezione viene scatenata}.
+\end{itemize}
+In questo modo le eccezioni si servono nell'ordine delle istruzioni.
+
+\subsection{Complicazioni dovute all'instruction set}\label{complicazioni-dovute-allinstruction-set}
+Un'istruzione è \textbf{committed} quando è garantito che completerà.
+\\\textbf{Istruzioni che cambiano lo stato prima del commit} (es. autoincrement): se vengono abortite da un'eccezione, lasciano la macchina con lo stato alterato. Una possibile soluzione è permettere il \textbf{roll-back} di tutte le modifiche fatte prima del commit.
+\\\textbf{Condition code scritti implicitamente:}
+
+\begin{itemize}
+\tightlist
+\item
+  possono causare hazard sui dati;
+\item
+  vanno salvati e ripristinati in caso di eccezione;
+\item
+  rendono più difficile al compilatore riempire il delay slot tra l'istruzione che scrive i condition code e il branch.
+\end{itemize}
+\textbf{Istruzioni complesse:} è difficile implementarle in pipeline e imporre la stessa lunghezza a tutte. A volte si risolve mettendo in pipeline le \textbf{microistruzioni} che le implementano.
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\section{DISPENSA 7: Instruction-Level Parallelism (ILP)}\label{dispensa-7-instruction-level-parallelism-ilp}
+
+\subsection{Introduzione}\label{introduzione}
+Le pipeline sfruttano il parallelismo tra istruzioni (\textbf{ILP}), che ne permette l'esecuzione parallela. Più ILP si trova e si sfrutta, migliori sono le prestazioni.
+\\\textbf{Due approcci:}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Dinamico:} è l'hardware a individuare il parallelismo. Domina desktop e server, ma è presente anche nei PMD. Esempi: Intel Core, ARM Cortex-A9, Athlon, MIPS R10000/12000, Sun UltraSPARC III, PowerPC 603/G3/G4, Alpha 21264.
+\item
+  \textbf{Statico:} è il software (il compilatore) a individuarlo. Si trova soprattutto nell'embedded (es. ARM Cortex-A8), ma anche in Intel IA-64/Itanium.
+\end{itemize}
+I due approcci si possono combinare in parte.
+
+\subsection{Basic block}\label{basic-block}
+Il primo tipo di ILP è quello tra istruzioni dello stesso \textbf{basic block}: sequenza di istruzioni senza branch in ingresso (tranne all'entrata) e senza branch in uscita (tranne all'uscita).
+\\\textbf{Rescheduling.} All'interno di un basic block il compilatore può riordinare le istruzioni. Esempio, con load di latenza 1 ciclo:
+
+\begin{verbatim}
+a = b + c;
+d = e - f;
+\end{verbatim}
+Codice originale:
+
+\begin{verbatim}
+lw  x1, 0(x10)
+lw  x2, 0(x11)
+add x5, x1, x2
+sw  x5, 0(x14)
+lw  x3, 0(x12)
+lw  x4, 0(x13)
+add x6, x3, x4
+sw  x6, 0(x15)
+\end{verbatim}
+Richiede \textbf{14 cicli} per i due stalli load-use.
+\\Codice riordinato:
+
+\begin{verbatim}
+lw  x1, 0(x10)
+lw  x2, 0(x11)
+lw  x3, 0(x12)
+add x5, x1, x2
+lw  x4, 0(x13)
+sw  x5, 0(x14)
+add x6, x3, x4
+sw  x6, 0(x15)
+\end{verbatim}
+Nessuno stallo, \textbf{12 cicli}.
+\\\textbf{Limite.} In programmi RISC-V tipici un basic block ha tra \textbf{4 e 7 istruzioni}, probabilmente dipendenti tra loro, quindi il parallelismo interno è modesto. Si considera allora il parallelismo \textbf{tra le iterazioni di un ciclo}.
+
+\subsection{Parallelismo a livello di ciclo}\label{parallelismo-a-livello-di-ciclo}
+Esempio: \texttt{for\ (i=0;i\textless{}1000;i++)\ x{[}i{]}\ =\ x{[}i{]}\ +\ y{[}i{]};}. Le iterazioni sono indipendenti e si possono sovrapporre. Due modi di sfruttarlo:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{loop unrolling} (statico o dinamico);
+\item
+  \textbf{SIMD}.
+\end{itemize}
+
+\subsubsection{Loop unrolling}\label{loop-unrolling}
+Si replica esplicitamente il corpo del ciclo più volte. Per esempio, con fattore 4 il ciclo passa da \texttt{i\textless{}N;\ i++} a \texttt{i\textless{}N/4} con il corpo ripetuto 4 volte (con indici i, i+1, i+2, i+3 e incremento di 4).
+\\\textbf{Vantaggi:}
+
+\begin{itemize}
+\tightlist
+\item
+  si riduce l'overhead relativo al controllo dell'iterazione;
+\item
+  il corpo diventa più ampio (un basic block più grande), aumentando le possibilità per il compilatore di riordinare ed eliminare stalli.
+\end{itemize}
+\textbf{Svantaggio:} aumenta la dimensione del codice.
+
+\subsubsection{SIMD}\label{simd}
+Single Instruction, Multiple Data, sfruttabile in:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{processori vettoriali:} un'istruzione vettoriale opera su un insieme di dati invece che su un dato scalare;
+\item
+  \textbf{GPU:} unità funzionali diverse eseguono in parallelo compiti simili su dati multipli.
+\end{itemize}
+Il ciclo dell'esempio diventa: load del vettore x, load del vettore y, somma dei due vettori, store del vettore risultato.
+
+\subsection{Dipendenze}\label{dipendenze}
+Se due istruzioni non sono dipendenti, possono eseguire in parallelo senza stalli. Se lo sono, devono eseguire in ordine (anche se in parte sovrapposte). Per sfruttare il parallelismo bisogna quindi identificare le dipendenze. Tre tipi: \textbf{sui dati, sui nomi, di controllo}.
+
+\subsubsection{Dipendenze sui dati}\label{dipendenze-sui-dati}
+L'istruzione i è \textbf{data dependent} su j se:
+
+\begin{itemize}
+\tightlist
+\item
+  i produce un risultato usato da j, \textbf{oppure}
+\item
+  j è data dependent su k e k è data dependent su i (relazione transitiva).
+\end{itemize}
+Esempio:
+
+\begin{verbatim}
+Loop: fld   f0, 0(x1)
+      fadd.d f4, f0, f2
+      fsd   f4, 0(x1)
+\end{verbatim}
+La \texttt{fadd.d} dipende dalla \texttt{fld} e la \texttt{fsd} dalla \texttt{fadd.d}.
+
+\subsubsection{Dipendenze e hazard}\label{dipendenze-e-hazard}
+
+\begin{itemize}
+\tightlist
+\item
+  Le \textbf{dipendenze} sono proprietà del programma: creano la possibilità di un hazard, determinano l'ordine in cui vanno calcolati i risultati e fissano un limite superiore al parallelismo sfruttabile.
+\item
+  Gli \textbf{hazard} sono proprietà dell'organizzazione della pipeline.
+\item
+  Uno stallo dipende da programma e pipeline: una dipendenza può causare o meno un hazard, e l'hazard può causare o meno uno stallo (il forwarding può evitarlo).
+\end{itemize}
+
+\subsubsection{Dipendenze in memoria}\label{dipendenze-in-memoria}
+Rilevare dipendenze sui registri è facile. Rilevarle sulle celle di memoria è molto più difficile, perché accessi alla stessa cella possono apparire molto diversi.
+
+\begin{itemize}
+\tightlist
+\item
+  Con tecniche \textbf{statiche} il compilatore è conservativo: assume che ogni load riferisca la stessa cella della store precedente.
+\item
+  Le dipendenze di memoria si rilevano davvero solo a \textbf{run time}, quando gli indirizzi sono noti.
+\end{itemize}
+
+\subsubsection{Dipendenze sui nomi}\label{dipendenze-sui-nomi}
+Si verificano quando due istruzioni usano lo stesso registro o locazione di memoria (nome) \textbf{senza flusso di dati} associato. Dato i seguito da j:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Antidipendenza:} j scrive un registro o una locazione che i legge, e i viene eseguita prima.
+\item
+  \textbf{Dipendenza di output:} i e j scrivono la stessa destinazione.
+\end{itemize}
+
+\subsubsection{Register renaming}\label{register-renaming}
+Le dipendenze sui nomi non impediscono il riordino, a patto di cambiare il registro usato da una delle due istruzioni. Si può fare:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{staticamente}, dal compilatore;
+\item
+  \textbf{dinamicamente}, dal processore.
+\end{itemize}
+Un metodo simile (più difficile) esiste per le locazioni di memoria.
+\\\textbf{Esempio.} Dato
+
+\begin{verbatim}
+fdiv.d f0, f2, f4
+fadd.d f6, f0, f8
+fsd    f6, 0(x1)
+fsub.d f8, f10, f14
+fmul.d f6, f10, f8
+\end{verbatim}
+
+\begin{itemize}
+\tightlist
+\item
+  c'è un'\textbf{antidipendenza} su f8 (la \texttt{fadd.d} legge f8, la \texttt{fsub.d} lo scrive) e una \textbf{dipendenza di output} su f6 (la \texttt{fadd.d} e la \texttt{fmul.d} lo scrivono);
+\item
+  usando un registro temporaneo \textbf{T} al posto di f8 in \texttt{fsub.d}/\texttt{fmul.d} si elimina l'antidipendenza;
+\item
+  usando un temporaneo \textbf{S} al posto di f6 in \texttt{fadd.d}/\texttt{fsd} si elimina la dipendenza di output.
+\end{itemize}
+Alcuni compilatori fanno register renaming statico per ridurre gli hazard. Rilevare tutte le dipendenze sui nomi richiede un'analisi accurata del codice, compresi gli effetti dei branch.
+
+\subsection{Classificazione degli hazard sui dati}\label{classificazione-degli-hazard-sui-dati}
+Date due istruzioni i, poi j:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{RAW} (Read After Write): j prova a leggere una sorgente prima che i la scriva. È la più comune e corrisponde a una vera dipendenza sui dati. Esempio: \texttt{add\ x1,x2,x3;\ sub\ x4,x5,x1}.
+\item
+  \textbf{WAW} (Write After Write): j prova a scrivere una destinazione prima che i lo faccia. Deriva da dipendenze di output ed è possibile se le istruzioni scrivono in più stadi, oppure se un'istruzione prosegue mentre una precedente è stallata o resta in uno stadio per più cicli. Esempio con load da 3 cicli di memoria seguita da una \texttt{add} sulla stessa destinazione.
+\item
+  \textbf{WAR} (Write After Read): j prova a scrivere una destinazione prima che i la legga. Deriva da antidipendenze, è possibile se alcune istruzioni scrivono presto e altre leggono tardi (es. modi autoincrement/autodecrement), ed è piuttosto rara.
+\end{itemize}
+\textbf{RAR} non è mai un hazard.
+
+\subsection{Dipendenze di controllo}\label{dipendenze-di-controllo}
+Un'istruzione dipende da un branch. Esempio: in \texttt{if\ p1\ \{S1\};\ if\ p2\ \{S2\}}, S1 dipende da p1 e S2 da p2.
+\\\textbf{Vincoli:}
+
+\begin{itemize}
+\tightlist
+\item
+  un'istruzione control dependent su un branch \textbf{non può essere spostata prima} del branch;
+\item
+  un'istruzione non control dependent su un branch \textbf{non può essere spostata dopo} il branch.
+\end{itemize}
+\textbf{Dipendenze di controllo e correttezza.} Preservarle è una condizione sufficiente per preservare la correttezza del programma, ma non sempre necessaria. Le proprietà critiche sono due:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Comportamento delle eccezioni:} un cambio d'ordine non deve cambiare come le eccezioni vengono sollevate. Esempio: spostare una \texttt{ld} prima di un \texttt{beqz} non è ammesso, perché la load potrebbe sollevare un'eccezione anche quando il branch avrebbe evitato quell'esecuzione.
+\item
+  \textbf{Flusso dei dati:} il flusso effettivo dei dati tra istruzioni che producono e consumano deve restare invariato. Esempio: nel codice con \texttt{add\ x1…;\ beqz\ x2,\ L1;\ sub\ x1…;\ L1:\ or\ x7,\ x1,\ x8}, il valore di x1 usato dalla \texttt{or} deve essere quello della \texttt{add} se il branch è preso, o quello della \texttt{sub} altrimenti.
+\end{itemize}
+\textbf{Violazione lecita.} In certi casi si può violare la dipendenza di controllo senza toccare eccezioni né flusso dati. Esempio: se x4 non è più usato dopo l'etichetta L, la \texttt{sub\ x4,x5,x6} può essere spostata prima del \texttt{beqz}, perché non può generare eccezioni e i risultati non cambiano. In questo modo il compilatore \textbf{specula}, cioè scommette che il branch non sia preso.
+
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\section{DISPENSA 8: Tecniche di branch prediction}\label{dispensa-8-tecniche-di-branch-prediction}
+
+\subsection{Introduzione}\label{introduzione}
+I branch possono incidere molto sulle prestazioni della pipeline. Si riducono le perdite \textbf{predicendo} il loro comportamento, così da diminuire la probabilità che le dipendenze di controllo causino stalli.
+\\\textbf{Due categorie:}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{statiche:} gestite dal compilatore con un'analisi preliminare del codice;
+\item
+  \textbf{dinamiche:} implementate in hardware in base al comportamento del codice.
+\end{itemize}
+
+\subsection{Predizione statica}\label{predizione-statica}
+È utile in combinazione con altre tecniche statiche: abilitare i delayed branch e riordinare il codice per evitare hazard sui dati.
+\\\textbf{Modi di predire:}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{Sempre taken.} Sui programmi SPEC92 dà un misprediction rate medio del \textbf{34\%}, molto variabile (da 9\% a 59\%).
+\item
+  \textbf{In base alla direzione del branch:} i branch \textbf{forward} sono più spesso non presi, quelli \textbf{backward} più spesso presi (effetto dei cicli).
+\item
+  \textbf{In base a profile information} da esecuzioni precedenti: si identifica una sequenza tipica di stimoli, si esegue il programma poche volte con quegli stimoli, si raccolgono statistiche sul comportamento dei branch e si usano come predizioni.
+\end{enumerate}
+\textbf{Efficacia del profiling:} misprediction rate medio del \textbf{15\%} sui programmi interi e del \textbf{9\%} su quelli FP.
+
+\subsection{Predizione dinamica}\label{predizione-dinamica}
+Si basa sull'hardware e usa l'indirizzo del branch per attivare i meccanismi di predizione. Tecniche: branch history table, schemi a 1 e 2 bit, predittori a due livelli (correlating), branch-target buffer, altre.
+\\\textbf{Località di riferimento:}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Temporale:} se una locazione è riferita ora, è probabile che lo sia di nuovo a breve.
+\item
+  \textbf{Spaziale:} se è riferita una locazione, è probabile che lo siano quelle vicine.
+\item
+  \textbf{Dei branch:} esistono solo poche alternative possibili per la parte prospettica del percorso. Si verifica quando un ciclo ha struttura semplice o l'esito di un piccolo insieme di branch condizionati è limitato. Non è in genere una località spaziale, perché le poche alternative possono essere lontane tra loro.
+\end{itemize}
+
+\subsection{Branch History Table (BHT)}\label{branch-history-table-bht}
+È il metodo dinamico più semplice: una piccola memoria
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{indicizzata dalla parte bassa dell'indirizzo del branch},
+\item
+  che per ogni entry contiene uno o più bit che registrano se il branch è stato preso o no l'ultima volta.
+\end{itemize}
+\textbf{Algoritmo:} a ogni branch decodificato si accede alla BHT con la parte bassa dell'indirizzo, si usa la predizione memorizzata e si calcola il nuovo PC di conseguenza. Quando l'esito è noto, la BHT viene eventualmente aggiornata. Una BHT con \textbf{un bit} per entry si chiama predittore \textbf{bimodale}.
+\\\textbf{Efficacia:} dipende da quanto l'entry si riferisce davvero al branch di interesse e dall'accuratezza della predizione. Nel MIPS la condizione si valuta già mentre il branch viene identificato, quindi la tecnica descritta non dà vantaggi.
+\\\textbf{Esempio.} Un branch di ciclo è preso 9 volte di fila e poi non preso una volta, senza condividere l'entry. Con 1 bit a regime sbaglia alla \textbf{prima e all'ultima iterazione}: accuratezza \textbf{80\%}, peggiore del 90\% che si otterrebbe assumendo sempre taken.
+
+\subsection{Schemi a 2 bit}\label{schemi-a-2-bit}
+Per ogni branch si mantengono 2 bit, e la predizione cambia solo dopo \textbf{due errori consecutivi}. È un \textbf{contatore saturante a 2 bit}: stati 00, 01, 10, 11. Un branch preso incrementa il contatore, uno non preso lo decrementa, e con satura­zione agli estremi. Stati 10 e 11 predicono taken; 00 e 01 predicono not taken.
+\\\textbf{Schema a n bit:} contatore saturante a n bit. Predice taken se il valore è maggiore di metà del massimo, not taken se minore. Gli esperimenti mostrano \textbf{poco vantaggio per n \textgreater{} 2}. Si chiama anche predizione bimodale.
+\\\textbf{Impatto sulle prestazioni dei branch:} dipende da accuratezza di predizione, costo (penalità) della misprediction e frequenza dei branch (più bassa nei programmi FP). Con buffer da 4096 entry a 2 bit l'accuratezza è alta, e dipende poco dalla dimensione del buffer oltre una certa soglia.
+
+\subsection{Correlating predictors (a due livelli)}\label{correlating-predictors-a-due-livelli}
+Sfruttano la \textbf{dipendenza tra gli esiti degli ultimi branch}. Esempio:
+
+\begin{verbatim}
+if (aa==2) aa = 0;
+if (bb==2) bb = 0;
+if (aa != bb) { }
+\end{verbatim}
+Il comportamento dell'ultimo branch dipende fortemente dagli esiti dei precedenti.
+\\\textbf{Predittori (m, n):} usano il comportamento degli \textbf{ultimi m branch} per scegliere tra \textbf{2\^{}m predittori}, ciascuno a n bit.
+\\\textbf{Hardware:}
+
+\begin{itemize}
+\tightlist
+\item
+  la storia degli ultimi m branch è registrata in uno \textbf{shift register a m bit}, ognuno dei quali dice se il branch è stato preso;
+\item
+  il buffer di predizione è indicizzato dalla \textbf{concatenazione} dei bit bassi dell'indirizzo del branch con gli m bit bassi della storia.
+\end{itemize}
+\textbf{Esempi:}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{(1,1):} m = 1, n = 1. Ogni branch ha 2 predittori da 1 bit: uno per il caso in cui il branch precedente fosse taken, uno per il caso not taken. \textbf{Attenzione:} i due branch su cui si basa la predizione possono essere diversi.
+\item
+  \textbf{(2,2):} 16 entry da 2 bit, con shift register a 2 bit.
+\end{itemize}
+\textbf{Evidenza sperimentale:} l'accuratezza non cresce molto aumentando la dimensione del buffer o i bit per predittore.
+
+\subsection{Branch-Target Buffer (BTB)}\label{branch-target-buffer-btb}
+Per ridurre gli effetti delle dipendenze di controllo bisogna conoscere il prima possibile:
+
+\begin{itemize}
+\tightlist
+\item
+  se il branch è preso;
+\item
+  il \textbf{nuovo PC} (se si assume preso).
+\end{itemize}
+Il secondo problema si affronta con il BTB (o cache). Ogni entry contiene:
+
+\begin{itemize}
+\tightlist
+\item
+  l'\textbf{indirizzo} del branch;
+\item
+  il \textbf{target} da caricare nel PC.
+\end{itemize}
+Col BTB il PC si carica con il nuovo valore \textbf{alla fine di IF}, prima ancora che il branch sia decodificato. Se si usa una strategia di predizione a 2 bit, si può combinare il BTB con un branch prediction buffer (BHT).
+\\\textbf{Esempio di penalità.}
+
+{\footnotesize
+\begin{tabular}{p{0.25\linewidth}p{0.18\linewidth}p{0.18\linewidth}p{0.23\linewidth}}
+\hline
+Istruzione nel buffer & Predizione & Branch reale & Penalità (cicli) \\
+\hline
+Sì & taken & taken & 0 \\
+Sì & taken & not taken & 2 \\
+No & --- & taken & 2 \\
+No & --- & not taken & 0 \\
+\hline
+\end{tabular}
+}
+
+Con accuratezza di predizione 90\%, hit rate nel buffer 90\% e 60\% di branch presi:
+
+\begin{quote}
+Penalità = (hit rate × predizioni errate × 2) + ((1 − hit rate) × branch presi × 2)
+\\= (0,9 × 0,1 × 2) + (0,1 × 0,6 × 2) = 0,18 + 0,12 = \textbf{0,30 cicli}
+\end{quote}
+Da confrontare con \textbf{0,50 cicli} per branch dei delayed branch.
+
+\subsection{Predittori globali}\label{predittori-globali}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{gselect} (global predictor with index selection): una tabella di contatori saturanti è indicizzata \textbf{concatenando} la storia globale dei branch (GR) con l'indirizzo del branch (PC).
+\item
+  \textbf{gshare} (global history with index sharing): la tabella è indicizzata facendo lo \textbf{XOR} tra storia globale (GR) e indirizzo del branch (PC).
+\end{itemize}
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\section{DISPENSA 9: Memorie cache}\label{dispensa-9-memorie-cache}
+
+\subsection{Introduzione}\label{introduzione-1}
+Le cache sono memorie piccole e veloci interposte tra processore e memoria principale. Le dimensioni e i tempi lungo la gerarchia cambiano di un fattore 10⁹.
+
+\subsection{Località di riferimento}\label{localituxe0-di-riferimento}
+La cache migliora le prestazioni grazie alla località dei riferimenti, di due tipi:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Temporale:} se al tempo t₀ il programma accede a una cella, è molto probabile che acceda di nuovo alla stessa cella entro un tempo t.
+\item
+  \textbf{Spaziale:} se al tempo t₀ accede alla cella X, è molto probabile che acceda anche a X ± ε.
+\end{itemize}
+\textbf{Principio di funzionamento:} se un intero blocco viene caricato in cache al primo accesso, è probabile che per un certo tempo il programma trovi in cache tutte le parole di cui ha bisogno.
+\\\textbf{Prestazioni.} Siano h il hit ratio, C il tempo di accesso alla cache, M il tempo di accesso alla memoria quando il dato non è in cache. Il tempo medio di accesso è:
+
+\begin{quote}
+t\_ave = h × C + (1 − h) × M
+\end{quote}
+Valori normali di h: circa 0,9.
+
+\subsection{Organizzazione}\label{organizzazione}
+Una cache è organizzata in \textbf{linee}. Una linea contiene un blocco di memoria, composto da alcune parole, e ha un campo \textbf{tag} che indica quale blocco è presente in quel momento. La cache contiene anche la logica per intercettare gli indirizzi del processore, verificare la presenza del blocco e caricarlo se serve.
+\\\textbf{Parti:} directory array (bit di validità + tag) e data array (blocchi di dati), più il controller.
+\\\textbf{Indirizzo effettivo:} diviso in \textbf{Tag (T) \textbar{} Index (I) \textbar{} Offset (O)}.
+
+\begin{itemize}
+\tightlist
+\item
+  L'\textbf{index} (I bit) seleziona una delle 2\^{}I linee.
+\item
+  Il \textbf{tag} viene confrontato con quello memorizzato nella directory.
+\item
+  L'\textbf{offset} (O bit) seleziona la parola nel blocco (blocco di 2\^{}O unità).
+\item
+  \textbf{Hit} se il blocco richiesto è in cache (tag uguale e bit di validità attivo), \textbf{miss} altrimenti.
+\end{itemize}
+\textbf{Comportamento:} a ogni accesso la cache intercetta l'indirizzo e controlla i tag. In caso di hit estrae la parola e la fornisce alla CPU senza accedere alla memoria principale. In caso di miss carica in cache l'intero blocco a cui la parola appartiene.
+\\\textbf{Gestione del miss:}
+
+\begin{itemize}
+\tightlist
+\item
+  si accede alla memoria, si carica l'intero blocco mancante e poi si fornisce la parola (tempo d'accesso maggiore rispetto a un sistema senza cache);
+\item
+  oppure si fornisce subito la parola richiesta (\textbf{load-through} o \textbf{early restart}): costa più hardware, ma il miss pesa meno.
+\end{itemize}
+\textbf{Posizione della cache:} normalmente tra CPU e bus, non tra memoria principale e bus. Benefici: riduce il carico sul bus ed è compatibile con le architetture multiprocessore. Gerarchia tipica: L1 I-cache e L1 D-cache per core, poi L2, L3, memoria principale.
+\\\textbf{Cache istruzioni e dati.} A volte sono separate. Quella per le istruzioni è più semplice da gestire (non si scrive). Con due cache l'architettura è \textbf{Harvard}, in contrasto con la \textbf{von Neumann}.
+
+\subsection{Parametri caratteristici}\label{parametri-caratteristici}
+Dimensione, mapping, algoritmo di sostituzione, meccanismo di aggiornamento della memoria principale, dimensione del blocco.
+\\\textbf{Dimensione:} al crescere aumentano costo e prestazioni, ma la cache stessa diventa più lenta. Valori frequenti: da pochi KB a pochi MB.
+
+\subsection{Mapping}\label{mapping}
+Definisce in quale linea viene scritto un blocco di memoria quando è caricato in cache. Deve permettere di verificare rapidamente se la cache contiene il dato di un certo indirizzo.
+\\\textbf{Direct mapped:} il blocco i va nella linea k = i mod N (N = numero di linee). Si calcola prendendo i bit meno significativi di i.
+
+\begin{itemize}
+\tightlist
+\item
+  \emph{Vantaggio:} facile da realizzare in hardware.
+\item
+  \emph{Svantaggio:} se il programma accede spesso a due blocchi che corrispondono alla stessa linea, si ha un miss a ogni accesso.
+\end{itemize}
+\textbf{Set associative:} le linee sono divise in S set da W linee (\textbf{ways}). Il blocco i appartiene al set k = i mod S e può stare in una qualsiasi delle W linee del set. Valori comuni di W: 2 e 4.
+\\\textbf{Fully associative:} ogni blocco può stare in qualsiasi linea.
+
+\begin{itemize}
+\tightlist
+\item
+  \emph{Vantaggio:} massima flessibilità.
+\item
+  \emph{Svantaggio:} hardware di ricerca complesso (memoria associativa).
+\end{itemize}
+\textbf{Effetto dell'associatività sui bit dell'indirizzo:} il tag cresce e l'index si riduce all'aumentare delle vie; nel caso fully associative non c'è index, solo Tag \textbar{} Offset.
+
+\subsection{Algoritmi di sostituzione}\label{algoritmi-di-sostituzione}
+Scelgono quale linea usare tra quelle associabili al blocco (set associative e fully associative):
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{LRU} (Least Recently Used): il più usato.
+\item
+  \textbf{FIFO:} il più economico.
+\item
+  \textbf{LFU} (Least Frequently Used): in teoria il più efficace.
+\item
+  \textbf{Random:} semplice ed efficace.
+\end{itemize}
+
+\subsection{Aggiornamento della memoria principale}\label{aggiornamento-della-memoria-principale}
+Quando si scrive un dato in cache, bisogna aggiornare anche la memoria principale.
+\\\textbf{Write-back:} a ogni blocco si associa un \textbf{dirty bit}, che ricorda se il blocco è stato modificato dopo il caricamento. Quando il blocco viene sostituito con il dirty bit attivo, viene copiato in memoria principale.
+
+\begin{itemize}
+\tightlist
+\item
+  \emph{Svantaggi:} sostituzione più lenta (a volte va copiato in memoria il blocco sostituito), possibile \textbf{incoerenza} tra cache di processori diversi, possibile impossibilità di ripristinare i dati in memoria dopo guasti.
+\end{itemize}
+\textbf{Write-through:} a ogni scrittura la CPU scrive sia in cache sia in memoria. La perdita di efficienza è limitata perché le scritture sono molto meno numerose delle letture.
+\\\textbf{Coerenza delle cache:} è un problema importante nei multiprocessori a memoria condivisa con una cache per processore (e anche con DMA). Per gestirla si introduce un \textbf{bit di validità} per ogni linea: se disattivato, ogni accesso al blocco produce un miss. All'accensione tutti i bit di validità sono disattivati.
+\\\textbf{Comportamento multilivello:} si controlla prima L1. Se il dato c'è, si usa; altrimenti si controlla L2 (e se c'è si aggiorna eventualmente L1); poi L3 (aggiornando L2); altrimenti si accede alla memoria principale (aggiornando eventualmente L3).
+\\Esempi di processori citati: AMD Zambezi (fino a 8 core, ciascuno con L1; L2 da 2 o 4 MB condivisa da ogni coppia di core; L3 da 8 MB condivisa) e Intel Lynnfield.
+
+\subsection{Esempio I: dimensionamento di una cache}\label{esempio-i-dimensionamento-di-una-cache}
+Cache da \textbf{64 KB} (solo dati), direct mapped, blocchi da 4 byte, indirizzi a 32 bit.
+
+\begin{itemize}
+\tightlist
+\item
+  Con blocchi di 4 byte la memoria è composta da 2³⁰ blocchi (2 bit di offset, ignorati).
+\item
+  Numero di linee: 64 KB / 4 = 16K = \textbf{2¹⁴}.
+\item
+  Il tag dovrebbe identificare il blocco tra 2³⁰, quindi 30 bit; ma in una linea possono stare solo blocchi i cui 14 bit meno significativi coincidono con l'indice della linea, quindi servono solo \textbf{16 bit} di tag (30 − 14).
+\item
+  \textbf{Dimensione totale:} 2¹⁴ × (32 + 16) = 2¹⁴ × 48 = 768 Kbit = \textbf{96 KB}.
+\end{itemize}
+
+\subsection{Esempio II: tag, index, offset}\label{esempio-ii-tag-index-offset}
+Sistema con memoria centrale in Flash (indirizzamento non contiguo), ogni Flash eroga fino a \textbf{256 bit} per lettura. Cache da \textbf{4 KB} (solo dati), \textbf{2-way set associative}. La CPU legge 64 bit ma la cache si riempie fino a 256 bit; accessi allineati a 64 bit; indirizzi a 32 bit.
+\\\textbf{Soluzione:}
+
+\begin{itemize}
+\tightlist
+\item
+  Linea da 256 bit = 32 byte → \textbf{5 bit} di offset totali: \textbf{3 bit} di byte nella parola da 8 byte (B) + \textbf{2 bit} di parola nella linea (O).
+\item
+  Dimensione per via: 4 KB / 2 = 2 KB; linee per via = 2 KB / 32 B = \textbf{64 = 2⁶} → \textbf{6 bit di index}.
+\item
+  \textbf{Tag:} 32 − 6 − 5 = \textbf{21 bit}.
+\item
+  Memoria per i tag: 21 bit × 64 linee × 2 vie = 2688 bit = \textbf{336 B}, quindi la cache complessiva (dati + tag) è inferiore a 5 KB.
+\end{itemize}
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\section{DISPENSA 10: Dynamic scheduling}\label{dispensa-10-dynamic-scheduling}
+
+\subsection{Introduzione}\label{introduzione-2}
+Il \textbf{dynamic scheduling} riorganizza in hardware l'ordine di esecuzione delle istruzioni per ridurre gli stalli di pipeline, \textbf{mantenendo il flusso dei dati e il comportamento delle eccezioni}.
+\\\textbf{Vantaggi:}
+
+\begin{itemize}
+\tightlist
+\item
+  individua dipendenze non note in compilazione (ad esempio sulle celle di memoria);
+\item
+  semplifica il lavoro del compilatore;
+\item
+  permette al processore di tollerare ritardi imprevedibili;
+\item
+  permette di eseguire lo stesso codice su pipeline diverse.
+\end{itemize}
+\textbf{Esempio.}
+
+\begin{verbatim}
+DIV.D F0, F2, F4
+ADD.D F10, F0, F8
+SUB.D F12, F8, F14
+\end{verbatim}
+La pipeline si blocca dopo la DIV.D per la dipendenza con ADD.D, e \textbf{anche SUB.D viene stallata}, pur non avendo dipendenze con le precedenti. Togliendo il vincolo dell'esecuzione \textbf{in-order} si migliorano le prestazioni.
+
+\subsection{Problemi dell'esecuzione fuori ordine}\label{problemi-dellesecuzione-fuori-ordine}
+Può introdurre \textbf{hazard WAR, hazard WAW ed eccezioni imprecise}.
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{WAR.} Esempio: \texttt{DIV.D\ F0,F2,F4;\ ADD.D\ F6,F0,F8;\ SUB.D\ F8,F9,F14}. Se SUB.D viene eseguita prima di ADD.D, l'antidipendenza su F8 è violata e il risultato è errato.
+\item
+  \textbf{WAW.} Esempio: \texttt{DIV.D\ F0,F2,F4;\ ADD.D\ F6,F0,F8;\ SUB.D\ F8,F9,F14;\ MUL.D\ F6,F10,F8}. Se MUL.D è eseguita prima di ADD.D, la dipendenza di output su F6 è violata.
+\item
+  \textbf{Eccezioni.} Con esecuzione e completamento fuori ordine la gestione precisa è impossibile: al momento dell'eccezione, un'istruzione precedente può essere ancora da completare, oppure una successiva può essere già completata. In entrambi i casi la ripartenza è difficile.
+\end{itemize}
+
+\subsection{Divisione dello stadio ID}\label{divisione-dello-stadio-id}
+Per supportare l'esecuzione fuori ordine, ID si divide in due parti:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Issue:} decodifica delle istruzioni e controllo degli hazard strutturali;
+\item
+  \textbf{Read operands:} si attende l'assenza di hazard sui dati, poi si leggono gli operandi.
+\end{itemize}
+\textbf{Meccanismo:}
+
+\begin{itemize}
+\tightlist
+\item
+  lo stadio issue legge le istruzioni da un registro o da una coda (scritta da IF), e l'issue avviene \textbf{in ordine};
+\item
+  dopo l'issue le istruzioni possono attendere gli operandi e poi (quando disponibili) passare a EX;
+\item
+  nello stadio read operands possono essere stallate o \textbf{superarsi a vicenda}, quindi \textbf{entrano in esecuzione fuori ordine};
+\item
+  con più unità funzionali molte istruzioni sono in esecuzione insieme e possono anche \textbf{uscire} da EX fuori ordine.
+\end{itemize}
+\textbf{Schemi hardware:} \textbf{scoreboarding} (CDC 6600) e \textbf{algoritmo di Tomasulo} (IBM 360/91, poi in molti altri processori).
+
+\subsection{L'approccio di Tomasulo}\label{lapproccio-di-tomasulo}
+Robert Tomasulo fu l'architetto dell'unità FP dell'IBM 360/91: le sue idee furono pubblicate nel \textbf{1967} e riutilizzate nei primi processori superscalari.
+\\\textbf{Idee chiave:}
+
+\begin{itemize}
+\tightlist
+\item
+  tenere traccia della \textbf{disponibilità degli operandi};
+\item
+  introdurre il \textbf{register renaming}.
+\end{itemize}
+
+\subsubsection{Reservation station}\label{reservation-station}
+È la novità principale. Funzioni:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{bufferizzano gli operandi} delle istruzioni in attesa di eseguire (gli operandi vengono memorizzati appena disponibili);
+\item
+  implementano la \textbf{logica di issue};
+\item
+  \textbf{identificano univocamente} un'istruzione nella pipeline: le istruzioni pendenti indicano la reservation station che fornirà loro un operando.
+\end{itemize}
+
+\subsubsection{Register renaming}\label{register-renaming}
+A ogni issue, i registri specificati per gli operandi pendenti vengono rinominati con il nome delle reservation station incaricate di calcolarli. Questo elimina gli hazard \textbf{WAW e WAR}. Ogni reservation station ha un \textbf{identificatore} che individua anche l'operando che l'istruzione produrrà: gli identificatori fungono da nomi di \textbf{registri virtuali}.
+
+\subsubsection{Hazard detection distribuita}\label{hazard-detection-distribuita}
+Le reservation station di ciascuna unità funzionale controllano quando un'istruzione può iniziare l'esecuzione in quell'unità.
+
+\subsubsection{Common Data Bus (CDB)}\label{common-data-bus-cdb}
+I risultati vengono passati direttamente alle altre unità funzionali, senza passare per i registri. Tutti i risultati delle unità funzionali e della memoria vanno sul CDB, che:
+
+\begin{itemize}
+\tightlist
+\item
+  arriva ovunque (tranne al load buffer);
+\item
+  permette a tutte le unità in attesa di un operando di caricarlo \textbf{simultaneamente} quando è disponibile.
+\end{itemize}
+
+\subsection{Passi di esecuzione}\label{passi-di-esecuzione}
+Tre passi, di durata variabile: \textbf{issue, execute, write result}.
+\\\textbf{Issue.} Si prende un'istruzione dalla coda (FIFO).
+
+\begin{itemize}
+\tightlist
+\item
+  Se \textbf{non c'è} una reservation station libera: hazard strutturale, l'istruzione si stalla.
+\item
+  Se c'è, l'istruzione vi viene inviata, insieme agli operandi se disponibili; altrimenti si registrano le unità funzionali che li produrranno.
+\end{itemize}
+\textbf{Execute (istruzioni normali).}
+
+\begin{itemize}
+\tightlist
+\item
+  Quando un operando appare sul CDB, la reservation station lo legge.
+\item
+  Appena tutti gli operandi sono disponibili, l'istruzione viene eseguita → si \textbf{evitano i RAW}.
+\end{itemize}
+\textbf{Execute (load e store).}
+
+\begin{itemize}
+\tightlist
+\item
+  \emph{Primo step:} appena il registro base è disponibile, si calcola l'indirizzo effettivo e lo si scrive nel load/store buffer.
+\item
+  \emph{Secondo step, load:} esecuzione appena la memoria è disponibile.
+\item
+  \emph{Secondo step, store:} si attende l'operando da scrivere; esecuzione appena la memoria è disponibile.
+\end{itemize}
+\textbf{Execute (branch).} Per preservare il comportamento delle eccezioni, nessuna istruzione può iniziare l'esecuzione finché tutti i branch che la precedono nell'ordine di programma non sono completati. La speculazione migliora questo meccanismo.
+\\\textbf{Write result.} Appena il risultato è disponibile, viene scritto sul CDB e da lì nei registri e nelle unità funzionali in attesa. Anche gli \textbf{store scrivono in memoria} in questo passo.
+
+\subsection{Campi delle strutture dati}\label{campi-delle-strutture-dati}
+\textbf{Reservation station:}
+
+{\small
+\begin{tabular}{p{0.22\linewidth}p{0.68\linewidth}}
+\hline
+Campo & Significato \\
+\hline
+\textbf{Busy} & stato della reservation station (e della relativa unità funzionale) \\
+\textbf{Op} & operazione da eseguire \\
+\textbf{Vj, Vk} & valori degli operandi sorgente \\
+\textbf{Qj, Qk} & reservation station che produrranno gli operandi sorgente (se non ancora disponibili) \\
+\textbf{A} & usato solo nel load/store buffer: contiene prima il campo immediato, poi l'indirizzo effettivo \\
+\hline
+\end{tabular}
+}
+
+\textbf{Register file:} ogni registro ha un campo \textbf{Qi}, che contiene il numero della reservation station con l'istruzione il cui risultato va in quel registro. Se Qi è nullo, nessuna istruzione attiva sta calcolando un risultato destinato a quel registro.
+
+\subsection{Esempio}\label{esempio}
+
+\begin{verbatim}
+1 L.D   F6, 34(R2)
+2 L.D   F2, 45(R3)
+3 MUL.D F0, F2, F4
+4 SUB.D F8, F2, F6
+5 DIV.D F10, F0, F6
+6 ADD.D F6, F8, F2
+\end{verbatim}
+Si analizzano le strutture dati quando la prima L.D è completata e ha scritto il suo risultato. Si compilano tre tabelle: \textbf{instruction status} (non è una struttura hardware), \textbf{reservation stations} e \textbf{register status}.
+
+\subsection{Vantaggi e svantaggi}\label{vantaggi-e-svantaggi}
+\textbf{Vantaggi:}
+
+\begin{itemize}
+\tightlist
+\item
+  la logica di rilevamento degli hazard è distribuita;
+\item
+  gli stalli per hazard WAW e WAR sono eliminati.
+\end{itemize}
+\textbf{Svantaggi:}
+
+\begin{itemize}
+\tightlist
+\item
+  hardware complesso (inclusi un \textbf{buffer associativo} per ogni reservation station);
+\item
+  il \textbf{CDB} può diventare un collo di bottiglia.
+\end{itemize}
+
+\subsection{Gestione dei cicli}\label{gestione-dei-cicli}
+L'architettura di Tomasulo \textbf{non richiede il loop unrolling}: le istruzioni dei cicli si eseguono naturalmente in parallelo.
+\\Esempio:
+
+\begin{verbatim}
+Loop: L.D    F0, 0(R1)
+      MUL.D  F4, F0, F2
+      S.D    F4, 0(R1)
+      DADDUI R1, R1, -8
+      BNE    R1, R2, Loop
+\end{verbatim}
+Si considera l'istante in cui tutte le istruzioni delle prime due iterazioni sono state emesse, ma nessuna operazione FP è completata, assumendo che l'hardware predica sempre i branch come taken.
+
+\subsection{Ordine di load e store}\label{ordine-di-load-e-store}
+Load e store possono essere eseguiti in qualsiasi ordine \textbf{purché non riferiscano lo stesso indirizzo}. Scambiandone l'ordine:
+
+\begin{itemize}
+\tightlist
+\item
+  load prima della store → possibile hazard \textbf{WAR};
+\item
+  store prima della load → possibile hazard \textbf{RAW}.
+\end{itemize}
+\textbf{Dynamic disambiguation.} Per evitare questi hazard il processore deve:
+
+\begin{itemize}
+\tightlist
+\item
+  calcolare gli indirizzi di memoria \textbf{in ordine};
+\item
+  eseguire un controllo per ogni load o store.
+\end{itemize}
+\textbf{Controlli per una load:} si controlla lo store buffer per store allo stesso indirizzo. Se ce n'è una, la load non viene inviata al load buffer finché la store non è completata.
+\\\textbf{Controlli per una store:} si controllano load buffer e store buffer per istruzioni allo stesso indirizzo. Se ce ne sono, la store non viene inviata allo store buffer finché tutte le load e le store precedenti non sono completate.
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\section{DISPENSA 11: Speculazione hardware (file 10)}\label{dispensa-11-speculazione-hardware-file-10}
+
+\subsection{Introduzione}\label{introduzione-3}
+La \textbf{speculazione hardware} riduce gli effetti delle dipendenze di controllo in un processore con dynamic scheduling.
+
+\begin{itemize}
+\tightlist
+\item
+  Se un processore supporta branch prediction con dynamic scheduling, \textbf{fetcha ed emette} istruzioni come se la predizione fosse sempre corretta.
+\item
+  Se supporta la speculazione hardware, le \textbf{esegue} anche.
+\end{itemize}
+\textbf{Combina tre idee:} predizione dinamica dei branch, dynamic scheduling, speculazione. Il processore implementa così l'\textbf{esecuzione data flow}: le operazioni eseguono appena i loro operandi sono disponibili.
+\\\textbf{Processori che la usano} (con architettura basata su Tomasulo): PowerPC 603/604/G3/G4, MIPS R10000/R12000, Intel Pentium II/III/4, Alpha 21264, AMD K5/K6/Athlon, ARM Cortex-A9.
+
+\subsection{Architettura}\label{architettura}
+Si adotta l'architettura base di Tomasulo, estesa per supportare la speculazione. L'esecuzione di un'istruzione ha due fasi distinte:
+
+\begin{itemize}
+\tightlist
+\item
+  il \textbf{calcolo dei risultati} e il loro bypass verso altre istruzioni;
+\item
+  l'\textbf{aggiornamento del register file e della memoria}, eseguito solo quando l'istruzione non è più speculativa (\textbf{instruction commit}). In questo modo si realizza il commit \textbf{in ordine}.
+\end{itemize}
+
+\subsubsection{ReOrder Buffer (ROB)}\label{reorder-buffer-rob}
+È la struttura dati che contiene i risultati delle istruzioni \textbf{finché non fanno commit}. Fornisce registri virtuali aggiuntivi e integra lo store buffer dell'architettura di Tomasulo originale.
+\\\textbf{ROB e register file.} Con la speculazione i dati si leggono:
+
+\begin{itemize}
+\tightlist
+\item
+  dal \textbf{ROB}, se l'istruzione produttrice non ha ancora fatto commit;
+\item
+  dal \textbf{register file}, altrimenti.
+\end{itemize}
+\textbf{Campi di una entry del ROB:}
+
+{\small
+\begin{tabular}{p{0.30\linewidth}p{0.60\linewidth}}
+\hline
+Campo & Contenuto \\
+\hline
+\textbf{Instruction type} & branch, store o registro \\
+\textbf{Destination} & numero di registro, o indirizzo di memoria \\
+\textbf{Value} & valore, quando l'istruzione è completata ma non ha ancora fatto commit \\
+\textbf{Ready} & indica se l'istruzione ha completato l'esecuzione \\
+\hline
+\end{tabular}
+}
+
+L'architettura comprende: instruction queue, address unit, load buffer, reservation station (per sommatori e moltiplicatori FP), ROB, FP register file, memory unit e CDB.
+
+\subsection{I quattro passi}\label{i-quattro-passi}
+\textbf{1. Issue (dispatch).} Si estrae un'istruzione dalla coda se esistono una reservation station libera \textbf{e} uno slot libero nel ROB; altrimenti l'issue si blocca.
+
+\begin{itemize}
+\tightlist
+\item
+  Gli operandi vengono inviati alla reservation station, se sono nel register file o nel ROB.
+\item
+  Il \textbf{numero della entry del ROB} viene inviato alla reservation station come tag per l'istruzione (e per i suoi risultati sul CDB).
+\end{itemize}
+\textbf{2. Execute.} L'istruzione eseguie appena tutti gli operandi sono disponibili, il che evita ogni hazard RAW. Gli operandi sono eventualmente presi dal CDB appena un'altra istruzione li produce. La durata dipende dal tipo di istruzione (es. 2 per le load, 1 per gli interi, valori diversi per le FP).
+\\\textbf{3. Write result.} Appena disponibile, il risultato viene messo sul CDB (con il tag) e inviato al ROB. Le reservation station in attesa lo leggono, e l'entry della reservation station torna disponibile.
+\\\textbf{4. Commit (completion).} Il ROB è ordinato secondo l'ordine originale delle istruzioni. Quando un'istruzione raggiunge la testa del buffer:
+
+\begin{itemize}
+\tightlist
+\item
+  se è un \textbf{branch mal predetto}, il buffer viene svuotato (flush) e l'esecuzione riparte dal successore corretto;
+\item
+  altrimenti il risultato viene scritto nel registro o in memoria (per una store);
+\item
+  in entrambi i casi la entry del ROB viene liberata.
+\end{itemize}
+Il ROB è implementato come \textbf{buffer circolare}.
+
+\subsection{Hazard}\label{hazard}
+
+\begin{itemize}
+\item
+  \textbf{WAW e WAR non possono verificarsi}, perché c'è renaming dinamico e l'aggiornamento della memoria è in ordine (cioè quando una store arriva in testa al ROB).
+\item
+  \textbf{RAW attraverso la memoria} sono evitati:
+\item
+  rispettando l'ordine di programma nel calcolo dell'indirizzo effettivo di una load rispetto a tutte le store precedenti;
+\item
+  impedendo a una load di iniziare il suo secondo passo se una entry attiva del ROB occupata da una store ha il campo \textbf{Destination} uguale al campo \textbf{A} della load.
+\end{itemize}
+
+\subsection{Esempio}\label{esempio-1}
+
+\begin{verbatim}
+L.D   F6, 34(R2)
+L.D   F2, 45(R3)
+MUL.D F0, F2, F4
+SUB.D F8, F6, F2
+DIV.D F10, F0, F6
+ADD.D F6, F8, F2
+\end{verbatim}
+Latenze: add 2, multiply 10, divide 40 cicli. Si mostrano le strutture dati quando MUL.D è pronta per il commit.
+\\\textbf{Situazione:}
+
+\begin{itemize}
+\tightlist
+\item
+  solo le due L.D hanno già fatto commit;
+\item
+  SUB.D e ADD.D hanno completato ma \textbf{non fatto commit}, perché attendono MUL.D;
+\item
+  DIV.D è in esecuzione.
+\end{itemize}
+\textbf{Reorder buffer:}
+
+{\footnotesize
+\begin{tabular}{p{0.11\linewidth}p{0.10\linewidth}p{0.31\linewidth}p{0.15\linewidth}p{0.18\linewidth}}
+\hline
+Entry & Busy & Istruzione & Stato & Destinazione \\
+\hline
+1 & No & L.D F6,34(R2) & Commit & F6 \\
+2 & No & L.D F2,45(R3) & Commit & F2 \\
+3 & Sì & MUL.D F0,F2,F4 & Write result & F0 \\
+4 & Sì & SUB.D F8,F6,F2 & Write result & F8 \\
+5 & Sì & DIV.D F10,F0,F6 & Execute & F10 \\
+6 & Sì & ADD.D F6,F8,F2 & Write result & F6 \\
+\hline
+\end{tabular}
+}
+I valori sono espressi come riferimenti: per MUL.D \texttt{\#2\ ×\ Regs{[}F4{]}}, per SUB.D \texttt{\#1\ −\ \#2}, per ADD.D \texttt{\#4\ +\ \#2}.
+\\\textbf{Reservation station:} Mult1 libera; Mult2 occupata dalla DIV, con Vj = Mem{[}34+Regs{[}R2{]}{]} (il valore di F6), Qk = \#3 (attende il risultato della MUL.D, entry 3) e destinazione \#5.
+\\\textbf{FP register status:} i registri con istruzioni in attesa puntano alle entry del ROB: F0 → 3, F6 → 6, F8 → 4, F10 → 5.
+
+\subsection{Store}\label{store}
+Le store scrivono in memoria \textbf{solo al commit}. Il loro operando di input serve quindi al commit, non nello stadio write result. Il ROB deve avere un campo in più che specifichi da dove arriva l'operando di input di ogni store.
+
+\subsection{Gestione delle eccezioni}\label{gestione-delle-eccezioni}
+Le eccezioni \textbf{non vengono eseguite appena sollevate}, ma memorizzate nel ROB.
+
+\begin{itemize}
+\tightlist
+\item
+  Quando l'istruzione fa commit, l'eventuale eccezione viene eseguita e le istruzioni successive vengono svuotate dal buffer.
+\item
+  Se l'istruzione viene svuotata, l'eccezione è ignorata.
+\end{itemize}
+Si ottiene così una gestione \textbf{completamente precisa} delle eccezioni.
+
+\subsection{Speculare su eventi costosi}\label{speculare-su-eventi-costosi}
+Quando un evento costoso in tempo (es. miss in cache di secondo livello, miss del TLB) avviene in modo speculativo, alcuni processori \textbf{attendono a eseguirlo} finché non è più speculativo. Gli eventi a basso costo (es. miss in cache di primo livello) si eseguono normalmente in modo speculativo.
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\section{DISPENSA 12: Processori multiple-issue (file 11)}\label{dispensa-12-processori-multiple-issue-file-11}
+
+\subsection{Introduzione}\label{introduzione-4}
+Le tecniche per ridurre gli effetti delle dipendenze sui dati e di controllo si possono sfruttare ulteriormente per ottenere un \textbf{CPI inferiore a 1}, il che richiede di emettere \textbf{più di un'istruzione per ciclo}.
+\\\textbf{Due tipi di processori:}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{superscalari}, con scheduling statico o dinamico;
+\item
+  \textbf{VLIW} (Very Long Instruction Word).
+\end{itemize}
+In entrambi i gruppi l'architettura ha più unità funzionali.
+
+\subsection{Scheduling statico multiple-issue}\label{scheduling-statico-multiple-issue}
+Realizzare un processore superscalare che emetta più istruzioni secondo l'ordine statico deciso dal compilatore è relativamente \textbf{facile ed economico}.
+\\\textbf{Versione superscalare statica del MIPS:} si possono emettere due istruzioni per ciclo se
+
+\begin{itemize}
+\tightlist
+\item
+  una è una load, store, branch o operazione ALU intera,
+\item
+  l'altra è un'operazione FP qualsiasi (esclusi load e store, che appartengono alla prima categoria).
+\end{itemize}
+Si fetchano e decodificano \textbf{due istruzioni (64 bit)} per ciclo, allineate su un confine a 64 bit: costituiscono un \textbf{issue packet}.
+\\\textbf{Ordine nel packet:} i vecchi processori richiedevano una struttura fissa (es. istruzione intera sempre per prima). Quelli attuali non hanno di norma questo limite.
+\\\textbf{Situazione ideale:} istruzioni FP da 3 cicli di EX, un nuovo packet a ogni ciclo, con le istruzioni intere in IF-ID-EX-MEM-WB e quelle FP in IF-ID-EX-EX-EX-WB, sovrapposte.
+
+\subsection{Problemi e soluzioni}\label{problemi-e-soluzioni}
+\textbf{Fetch delle istruzioni.} A ogni ciclo vanno lette 2 istruzioni (64 bit) dalla memoria istruzioni (cache). Se appartengono a blocchi di cache diversi, molti processori ne leggono \textbf{una sola}. Nella maggior parte dei casi l'issue packet può contenere \textbf{un solo branch}.
+\\\textbf{Unità FP.} Per ottenere un beneficio reale, le unità FP devono essere \textbf{in pipeline} oppure \textbf{multiple e indipendenti}.
+\\\textbf{Contesa sui registri FP.} Se la prima istruzione è una load, store o move FP, c'è una possibile contesa per una porta del register file FP. Soluzioni:
+
+\begin{itemize}
+\tightlist
+\item
+  forzare la prima istruzione a eseguire \textbf{da sola};
+\item
+  dare al register file FP \textbf{una porta in più}.
+\end{itemize}
+\textbf{Possibile hazard RAW.} Se la prima istruzione è una load, store o move FP e la seconda ne legge il risultato, la seconda va ritardata di \textbf{un ciclo}.
+\\\textbf{Ritardi su dati e branch.} Nella pipeline MIPS la load ha latenza di un ciclo, quindi nella pipeline superscalare il risultato di una load non è utilizzabile nello stesso ciclo ma nel successivo. Nella versione superscalare statica il \textbf{load delay slot} (come il \textbf{branch delay slot}) diventa di \textbf{3 istruzioni}.
+\\\textbf{Conclusione.} Lo scheduling statico multiple-issue è adottato soprattutto da processori per il mercato \textbf{embedded}, come quelli di MIPS.
+
+\subsection{Scheduling dinamico multiple-issue}\label{scheduling-dinamico-multiple-issue}
+Si ottiene con uno schema simile a quello di Tomasulo. Per semplificare l'implementazione, le istruzioni \textbf{non sono mai emesse verso le reservation station fuori ordine}.
+\\\textbf{Criticità del CDB.} In certi cicli più di un'istruzione può essere pronta a scrivere sul CDB, che serve \textbf{una sola istruzione per volta}. Duplicare il CDB dà prestazioni migliori, al costo di un overhead di area.
+
+\subsection{Esempio}\label{esempio-2}
+
+\begin{verbatim}
+Loop: LD     R2, 0(R1)
+      DADDIU R2, R2, #1
+      SD     R2, 0(R1)
+      DADDIU R1, R1, #4
+      BNE    R2, R3, Loop
+\end{verbatim}
+Si suppone di poter emettere e fare commit di \textbf{fino a 2 istruzioni per ciclo} e si considerano due casi: senza e con speculazione.
+\\\textbf{Caso 1 (senza speculazione).} Le prime 3 iterazioni richiedono \textbf{più di 19 cicli}. Alcuni valori della prima iterazione (ciclo di issue / execute / accesso memoria / write CDB):
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{LD}: 1 / 2 / 3 / 4 (primo issue);
+\item
+  \texttt{DADDIU\ R2}: 1 / 5 / --- / 6 (attende LD);
+\item
+  \texttt{SD}: 2 / 3 / 7 / --- (attende DADDIU);
+\item
+  \texttt{DADDIU\ R1}: 2 / 3 / --- / 4 (esegue subito);
+\item
+  \texttt{BNE}: 3 / 7 / --- / --- (attende DADDIU).
+\end{itemize}
+Senza speculazione, la load della seconda iterazione \textbf{attende la risoluzione del BNE} (esegue al ciclo 8) e il ritardo si propaga alle iterazioni successive.
+\\\textbf{Caso 2 (con speculazione).} Le prime 3 iterazioni richiedono \textbf{14 cicli}. Il commit è in ordine: ad esempio in iterazione 1 \texttt{LD} fa commit al ciclo 5, \texttt{DADDIU\ R2} e \texttt{SD} al ciclo 7, \texttt{DADDIU\ R1} e \texttt{BNE} all'8. Nelle iterazioni successive la load esegue subito dopo l'issue (``no execute delay''), senza attendere il branch.
+
+\subsection{Valutazione}\label{valutazione}
+
+{\small
+\begin{tabular}{p{0.42\linewidth}p{0.48\linewidth}}
+\hline
+Caso & Cicli per 3 iterazioni \\
+\hline
+Senza speculazione & più di 19 \\
+Con speculazione & 14 \\
+\hline
+\end{tabular}
+}
+
+La speculazione, combinata con il multiple-issue, riduce in modo significativo il tempo di esecuzione.
+
+\begin{center}\rule{0.5\linewidth}{0.5pt}\end{center}
+
+\end{document}
